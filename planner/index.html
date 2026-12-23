@@ -16,9 +16,40 @@ aside input[type=number]{width:76px}#chairs{width:auto;min-height:18px;accent-co
 @media(max-width:720px){article{height:46dvh;position:sticky;top:0;z-index:2;background-color:#edf4f2}aside{display:block;padding:6px}.panel{margin-bottom:8px;padding:10px}aside input{font-size:16px}#tip{font-size:12px}}
 }
 @media print{#notice{display:none}}#tools{background:#fff;padding:6px 2%;margin:0;border-bottom:1px solid #d5e4df}#groupTools{display:flex;gap:5px;flex-wrap:wrap}#removeMany{color:#9f3321}#tools button{font-size:14px;min-height:34px;padding:5px 9px}#auto{background:#e6f5ee;padding:10px;border-radius:10px}#edges input{width:66px}#quick button{color:#085d52;background:#edf6f3}#quick button:hover{background:#cfebe4}@media print{#turn,.guide{display:none}#tools{display:none}}#tools{gap:6px;padding:9px 2%;box-shadow:0 2px 8px #103f3910}#drawTools,#here,#groupTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#tools input{width:76px;padding:5px;min-height:34px;font-size:16px}#resetPlan,#removeMany{color:#ad3627;border-color:#ecb4ac}#resetPlan:hover,#removeMany:hover{background:#fff1ed}#multi{border-color:#178373}#tools button:disabled{opacity:.5}#tools button{min-height:39px}#tools label{white-space:nowrap}
-@media(max-width:720px){#tools{font-size:13px}#tools button{font-size:13px;padding:5px 8px}#tools input{width:61px}#groupTools{width:100%}#tip{max-width:93%}}
+@media(max-width:720px){#tools{font-size:13px}#tools button{font-size:13px;padding:5px 8px}#tools input{width:61px}#groupTools{width:100%}#tip{max-width:93%}}@font-face{font-family:'Noto Sans Thai';src:url(../thai.ttf) format('truetype');font-weight:100 900;font-display:swap}
+body,button,select,input,textarea,svg,text,summary{font-family:'Noto Sans Thai',sans-serif}
+header{padding:9px 3%;gap:9px}header a{color:white;text-decoration:underline;text-underline-offset:4px;padding:5px}
+#navBar{display:flex;justify-content:center;gap:6px;padding:6px;background:white;border-bottom:1px solid #d8e7e5}
+#navBar button{flex:1;max-width:210px;border:0;font-weight:600;white-space:nowrap}
+#navBar button:not(.active):not(:hover){background:#f1f5f4}
+#navBar button.active{background:#10695d;color:white}
+#work{max-width:970px;margin:10px auto;background:white;border-radius:16px;padding:18px 22px;border:1px solid #d2e4dd}
+#work section{margin:8px 0}#work input[type=number]{width:85px}
+#work h3{margin:0 0 8px;font-size:18px}
+#work summary{padding:10px 0;color:#16665d;font-weight:600;cursor:pointer}
+#work small{font-size:14px}#work label{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+#work #auto{background:transparent;padding:0}
+#primary{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+#primary label{display:grid;gap:3px;flex:1}
+#primary select,#work #qty,#primary button{height:46px;width:100%;font-size:16px}
+#primary button{width:auto;min-width:155px;font-weight:600}
+#primary .mainAction{background:#116e5e;color:white;border:0}
+#work #resetPlan{margin-top:14px}#edit{border-top:1px solid #dce9e5;padding-top:8px}
+#context{color:#456a62;margin:8px 0 0;font-size:14px}
+#summaryLine{font-size:14px;font-weight:500;color:#d1f8eb}
+#extra{border-top:1px solid #dae6e1;margin-top:8px}
+#groupTools{margin:10px 0}#groupTools button{min-height:42px}
+#moveMany{order:-2}#removeMany{order:-1}
+#work #drawTools,#work #here{padding:10px 0}
+#work #here label,#work #here button{display:none}
+@media screen{article{height:50dvh}main{height:auto;display:block}}
+@media(max-width:720px){header{gap:4px;padding:6px 9px}header b{font-size:14px}header a,header button{font-size:13px}#summaryLine{display:none}
+article{height:42dvh}#navBar{gap:3px;padding:5px;position:sticky;top:42dvh;z-index:3}#navBar button{font-size:13px;padding:6px 3px;min-width:0}
+#work{margin:6px;padding:12px}#primary{gap:8px}#primary label:first-child{flex:1.8}#primary label{min-width:0}#primary select{min-width:0}#primary button{width:100%}
+#work h3{font-size:16px}#work button,#work label{font-size:14px}#work input{font-size:16px}#work small{font-size:13px}}
+@media print{#work,#navBar{display:none}article{height:95vh}}
 </style>
-<header><b>ลานหน้าศาลเจ้า · บึงแก่นนคร</b><button onclick="undo()">↶ ย้อนกลับ</button><button onclick="saveFile()">บันทึก</button></header>
+<header><b>ลานหน้าศาลเจ้า · บึงแก่นนคร</b><span id="summaryLine"></span><a href="../guide.html" target="_blank" rel="noopener">คู่มือ</a><button onclick="undo()">↶ ย้อนกลับ</button><button onclick="saveFile()">บันทึก</button></header>
 <main><article>
 <svg xmlns="http://www.w3.org/2000/svg" width="635" height="900" viewBox="0 0 635 900">
 <defs><pattern id="tile" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)"><rect width="14" height="14" fill="#faf6ee"/><path d="M14 0H0V14" fill="none" stroke="#ece5d9"/></pattern>
@@ -32,36 +63,41 @@ aside input[type=number]{width:76px}#chairs{width:auto;min-height:18px;accent-co
 <path fill="#d9d5ce" stroke="#a29c93" stroke-width="2" d="M310 777L350 755L345 686L425 633L455 665L505 752L452 795L380 828L338 858Z M531 355L635 315V524L580 497Z"/>
 <path fill="none" stroke="#aaa59e" d="M345 686L389 722L457 687M389 722L411 790L350 755M389 722L425 633"/>
 <use href="#leaf" transform="translate(20 105) scale(1.55)"/><use href="#leaf" transform="translate(72 41) scale(1.0)"/><use href="#leaf" transform="translate(147 90) scale(0.8)"/><use href="#leaf" transform="translate(27 194) scale(1.9)"/><use href="#leaf" transform="translate(85 213) scale(1.5)"/><use href="#leaf" transform="translate(125 266) scale(1.25)"/><use href="#leaf" transform="translate(155 330) scale(1.75)"/><use href="#leaf" transform="translate(205 230) scale(1.05)"/><use href="#leaf" transform="translate(213 277) scale(1.3)"/><use href="#leaf" transform="translate(245 258) scale(0.9)"/><use href="#leaf" transform="translate(62 350) scale(0.9)"/><use href="#leaf" transform="translate(100 352) scale(0.65)"/><use href="#leaf" transform="translate(73 664) scale(1.5)"/><use href="#leaf" transform="translate(124 662) scale(1.6)"/><use href="#leaf" transform="translate(186 668) scale(1.5)"/><use href="#leaf" transform="translate(254 650) scale(1.7)"/><use href="#leaf" transform="translate(309 647) scale(1.45)"/><use href="#leaf" transform="translate(282 710) scale(1.75)"/><use href="#leaf" transform="translate(242 746) scale(1.6)"/><use href="#leaf" transform="translate(109 759) scale(2.45)"/><use href="#leaf" transform="translate(48 837) scale(2.0)"/><use href="#leaf" transform="translate(186 855) scale(2.15)"/><use href="#leaf" transform="translate(262 818) scale(1.8)"/><use href="#leaf" transform="translate(571 276) scale(1.5)"/><use href="#leaf" transform="translate(610 246) scale(1.35)"/><use href="#leaf" transform="translate(558 331) scale(1.15)"/><path id="road148" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#b3b4ae" stroke-width="148"/><path id="road145" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#e5e2db" stroke-width="145"/><path id="road111" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#828e96" stroke-width="111"/><path id="road107" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#c3cdd2" stroke-width="107"/><path id="road2" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#fff6c6" stroke-width="2"/><polyline points="127.80,-39.19 130.11,-37.27 132.41,-35.34 134.70,-33.39 137.00,-31.42 139.28,-29.44 141.56,-27.45 143.83,-25.44 146.10,-23.41 148.36,-21.37 150.62,-19.31 152.87,-17.23 155.11,-15.14 157.35,-13.03 159.58,-10.91 161.81,-8.77 164.03,-6.62 166.24,-4.45 168.45,-2.26 170.66,-0.06 172.86,2.16 175.05,4.39 177.24,6.64 179.42,8.91 181.59,11.19 183.76,13.49 185.92,15.80 188.08,18.13 190.23,20.48 192.38,22.84 194.52,25.22 196.66,27.61 198.78,30.02 200.91,32.45 203.03,34.89 205.14,37.35 207.24,39.82 209.34,42.31 211.44,44.82 213.53,47.34 215.61,49.88 217.68,52.43 219.76,55.00 221.82,57.59 223.88,60.19 225.93,62.81 227.98,65.45 230.02,68.10 232.06,70.77 234.09,73.45 236.11,76.15 238.13,78.87 240.14,81.60 242.15,84.35 244.15,87.11 246.15,89.89 248.14,92.69 250.12,95.50 252.10,98.33 254.07,101.18 256.03,104.04 257.99,106.92 259.95,109.81 261.89,112.72 263.83,115.65 265.77,118.59 267.70,121.55 269.62,124.53 271.54,127.52 273.45,130.53 275.36,133.55 277.26,136.59 279.15,139.65 281.04,142.72 282.92,145.81 284.80,148.92 286.67,152.04 288.54,155.18 290.39,158.33 292.25,161.50 294.09,164.69 295.93,167.89 297.77,171.11 299.59,174.35 301.42,177.60 303.23,180.87 305.04,184.16 306.85,187.46 308.64,190.77 310.44,194.11 312.22,197.46 314.00,200.83 315.77,204.21 317.54,207.61 319.30,211.02 321.06,214.45 322.81,217.90 324.55,221.37 326.29,224.85 328.02,228.35 329.74,231.86 680.65,963.67" stroke="#fff" stroke-width="1.6" stroke-dasharray="11 9" fill="none"/><polyline points="162.20,-80.81 164.73,-78.71 167.24,-76.60 169.76,-74.47 172.26,-72.32 174.76,-70.16 177.24,-67.98 179.73,-65.78 182.20,-63.57 184.67,-61.34 187.12,-59.09 189.58,-56.83 192.02,-54.56 194.46,-52.26 196.89,-49.95 199.31,-47.63 201.72,-45.29 204.13,-42.93 206.53,-40.55 208.92,-38.16 211.30,-35.76 213.68,-33.34 216.05,-30.90 218.41,-28.44 220.77,-25.97 223.11,-23.49 225.45,-20.99 227.79,-18.47 230.11,-15.93 232.43,-13.38 234.74,-10.82 237.04,-8.24 239.34,-5.64 241.62,-3.02 243.91,-0.39 246.18,2.25 248.44,4.91 250.70,7.59 252.95,10.29 255.20,13.00 257.43,15.72 259.66,18.46 261.88,21.22 264.10,23.99 266.30,26.78 268.50,29.59 270.69,32.41 272.88,35.24 275.05,38.10 277.22,40.97 279.39,43.85 281.54,46.75 283.69,49.67 285.83,52.60 287.96,55.54 290.09,58.51 292.21,61.49 294.32,64.48 296.42,67.49 298.52,70.52 300.61,73.56 302.69,76.62 304.76,79.69 306.83,82.78 308.89,85.89 310.94,89.01 312.99,92.14 315.03,95.30 317.06,98.46 319.08,101.65 321.10,104.85 323.11,108.06 325.11,111.29 327.11,114.54 329.09,117.80 331.07,121.08 333.05,124.38 335.01,127.69 336.97,131.01 338.92,134.35 340.87,137.71 342.81,141.08 344.74,144.47 346.66,147.87 348.57,151.29 350.48,154.73 352.38,158.18 354.28,161.65 356.17,165.13 358.05,168.63 359.92,172.14 361.78,175.67 363.64,179.22 365.49,182.78 367.34,186.35 369.18,189.95 371.01,193.55 372.83,197.18 374.65,200.82 376.45,204.47 378.26,208.14 729.35,940.33" stroke="#fff" stroke-width="1.6" stroke-dasharray="11 9" fill="none"/></svg>
-<div id="scaleBar"></div><div id="notice" role="status" hidden></div><div id="tip"></div><footer><button onclick="zoom(1.35)">−</button><button onclick="fit()">พอดี</button><button onclick="zoom(.74)">+</button></footer></article>
-<section id="tools">
-<button class="active" id="drawBtn" onclick="startBoundary()">วาดพื้นที่</button>
-<button id="multi" onclick="modeSet(mode==='multi'?'move':'multi')">เลือกหลายชิ้น</button>
-<button id="resetPlan" onclick="resetPlan()">ล้างทั้งผัง</button>
+<div id="scaleBar"></div><div id="notice" role="status" hidden></div><div id="tip"></div><footer><button onclick="zoom(1.35)">−</button><button onclick="fit()">พอดี</button><button onclick="zoom(.74)">+</button></footer></article><nav id="navBar" aria-label="เมนูหลัก">
+<button id="tabAuto" onclick="switchPage('auto')">จัดอัตโนมัติ</button>
+<button id="tabAdd" onclick="switchPage('add')">เพิ่มเอง</button>
+<button id="multi" onclick="switchPage('multi')">เลือกหลายชิ้น</button>
+<button id="tabMore" onclick="switchPage('more')">เครื่องมือ</button></nav>
+<div id="work">
+<div id="auto">
+<div id="primary"><label>พื้นที่จัดโต๊ะ<select id="target"><option value="A">A · ลานหน้าเวที</option><option value="B">B · ถนน</option><option value="draw">ขอบเขตที่วาดเอง</option></select></label><label>จำนวนโต๊ะ <input inputmode="numeric" id="qty" type="number" value="10" min="1"></label><button class="mainAction" onclick="runAuto()">จัดโต๊ะอัตโนมัติ</button></div>
+<p id="context"></p>
+<section><button id="drawBtn" onclick="startBoundary()">วาดพื้นที่</button><button id="roadShortcut" onclick="switchPage('more');$('roadOptions').open=true">ปรับถนน</button></section>
 <div id="drawTools" hidden><b id="pointCount"></b><button id="backPoint" onclick="undo()">ย้อนจุด</button><button class="active" id="closeArea" onclick="finish()">ปิดรูปและบันทึก</button></div>
-<div id="here" hidden><span id="boundarySize"></span><label>จำนวน <input id="requestCount" type="number" min="1" max="2000" inputmode="numeric"> โต๊ะ</label><button class="active" onclick="layoutHere()">จัดในพื้นที่</button></div>
-<div id="groupTools" hidden>
+<div id="here" hidden><span id="boundarySize"></span><label>จำนวน <input id="requestCount" type="number" min="1" max="2000" inputmode="numeric"> โต๊ะ</label><button class="active" onclick="layoutHere()">จัดในพื้นที่</button></div></div>
+<div id="bulk"><h3>ย้ายหรือลบหลายชิ้น</h3><small>ลากชิ้นสีส้มเพื่อย้ายทั้งกลุ่ม หรือแตะทีละชิ้นเพื่อเลือกเพิ่มและเอาออก</small>
+<section><button class="active" onclick="switchPage('auto')">เสร็จสิ้น</button><button onclick="switchPage('auto')">ย้ายทีละโต๊ะ</button></section>
+<div id="groupTools" hidden><section style="width:100%;margin:0"><button class="active" id="moveMany" onclick="relocate=!relocate;draw()">ย้ายที่เลือก</button><button id="removeMany" onclick="deletePicked()">ลบที่เลือก</button></section>
 <label>เริ่มเลข <input id="pickStart" type="number" value="1" min="1"></label><label>จำนวน <input id="pickCount" type="number" value="1" min="1"></label><button onclick="selectNumbers()">เลือกตามจำนวน</button>
-<button onclick="pickAll()">เลือกทั้งหมด</button><button onclick="pickTables()">เฉพาะโต๊ะทั้งหมด</button><button onclick="pickAll(true)">ชุดล่าสุด</button><button onclick="picked.clear();relocate=false;draw()">ล้างที่เลือก</button><button class="active" id="moveMany" onclick="relocate=!relocate;draw()">ย้ายที่เลือก</button><button id="removeMany" onclick="deletePicked()">ลบที่เลือก</button></div>
-</section><aside><div class="panel"><h3>เพิ่มวัตถุ</h3>
-<section id="quick"><button onclick="chooseShape('round')">โต๊ะ</button><button onclick="chooseShape('tent')">＋ เต็นท์</button><button onclick="chooseShape('stage')">เวที</button><button onclick="chooseShape('booth')">ซุ้ม</button><button onclick="chooseShape('other')">＋ พื้นที่อื่น</button><button onclick="chooseShape('poly5')">5 เหลี่ยม</button><button onclick="chooseShape('poly6')">6 เหลี่ยม</button></section>
-<section style="margin:0"><select id="shape" onchange="preset()"><option value="round">โต๊ะกลม</option><option value="rect">โต๊ะเหลี่ยม</option><option value="stage">เวที</option><option value="booth">ซุ้ม</option><option value="tent">เต็นท์</option><option value="poly5">5 เหลี่ยม</option><option value="poly6">6 เหลี่ยม</option><option value="other">สี่เหลี่ยมอื่น ๆ</option></select>
+<button onclick="pickAll()">เลือกทั้งหมด</button><button onclick="pickTables()">เฉพาะโต๊ะทั้งหมด</button><button onclick="pickAll(true)">ชุดล่าสุด</button><button onclick="picked.clear();relocate=false;draw()">ล้างที่เลือก</button></div></div>
+<div id="custom"><h3 id="editTitle">เพิ่มโต๊ะหรือวัตถุ</h3><section id="quick"><button onclick="chooseShape('round')">โต๊ะ</button><button onclick="chooseShape('tent')">＋ เต็นท์</button><button onclick="chooseShape('stage')">เวที</button><button onclick="chooseShape('booth')">ซุ้ม</button><button onclick="chooseShape('other')">＋ พื้นที่อื่น</button><button onclick="chooseShape('poly5')">5 เหลี่ยม</button><button onclick="chooseShape('poly6')">6 เหลี่ยม</button></section></div>
+<details id="extra"><summary id="extraTitle">ตั้งค่าโต๊ะและเก้าอี้</summary>
+<section style="margin:0"><select id="shape" aria-label="ชนิดโต๊ะหรือวัตถุ" onchange="preset()"><option value="round">โต๊ะกลม</option><option value="rect">โต๊ะเหลี่ยม</option><option value="stage">เวที</option><option value="booth">ซุ้ม</option><option value="tent">เต็นท์</option><option value="poly5">5 เหลี่ยม</option><option value="poly6">6 เหลี่ยม</option><option value="other">สี่เหลี่ยมอื่น ๆ</option></select>
 <label id="number">เลขเริ่ม <input id="num" type="number" min="1" value="1"></label>
 <input id="label" maxlength="24" placeholder="ชื่อบนผัง" hidden></section>
 <small id="stageHint">ลูกศรสีส้มชี้ไปทางผู้ชม • ลาก ↻ เพื่อหมุนเวที • กันพื้นที่ 10 ม. รอบเวที รวมระยะเผื่อโต๊ะเพิ่มต่างหาก</small><section id="edges"></section><small id="edgeHelp">ด้านละกี่เมตร เริ่มด้านบนแล้ววนตามเข็มนาฬิกา</small><section id="dimensions"><label><span id="wide">เส้นผ่านศูนย์กลาง</span> <input id="w" type="number" step=".1" value="1.5"></label><label id="deep" hidden>ยาว <input id="h" type="number" step=".1" value="1.5"></label> ม.</section>
 <div id="seatPanel">
 <section><label><input type="checkbox" id="chairs" checked> มีเก้าอี้</label><label>จำนวน <input type="number" id="seats" min="1" value="10"> ตัว/โต๊ะ</label></section>
 <section>ขอบโต๊ะห่างกันอย่างน้อย <input id="gap" type="number" min="0" step=".1" value="2"> ม.</section>
-<small id="estimate"></small></div>
-<div id="batch">
-<section><label>จำนวนโต๊ะ <input inputmode="numeric" id="qty" type="number" value="10" min="1"></label><label> ต่อแถว <input id="cols" type="number" min="1" value="5"></label></section>
-<div id="auto"><b>จัดโต๊ะอัตโนมัติ</b><section><label><input style="width:auto;min-height:0" id="strictStage" type="checkbox"> จำกัดแถวให้อยู่ในความกว้างหน้าเวที</label></section><section><select id="target" onchange="draw()"><option value="A">A · ลานหน้าเวที</option><option value="B">B · ถนน</option><option value="draw">ขอบเขตที่วาดเอง</option></select><button class="active" onclick="autoPlace()">จัดตามโซน</button></section><small>เพิ่มตามจำนวนด้านบนโดยจัดแถวให้เอง หลบวัตถุที่วางไว้ ขอบลาน A เป็นค่าประมาณ ต้องตรวจทางเดินเอง</small></div>
+<small id="estimate"></small></div><div id="stagePolicy"><label><input style="width:auto;min-height:0" id="strictStage" type="checkbox"> จำกัดแถวให้อยู่ในความกว้างหน้าเวที</label></div></details>
+<div id="manual">
+<div id="batch"><section><label>จำนวนโต๊ะ <input type="number" id="manualCount" min="1" value="10"></label><label> ต่อแถว <input id="cols" type="number" min="1" value="5"></label></section>
 <section><button class="active" onclick="place()">จัดเป็นชุด</button><button id="resize" onclick="place(true)">ปรับชุดล่าสุด</button></section>
 <small>ชุดแรกเริ่มที่ลาน • ชุดถัดไปจัดกลางจอ • หากระยะต่างกันใช้ค่ามากกว่า ตรวจทางเดินและแนวพื้นที่จริงก่อนจัดงาน</small>
 </div>
 <section id="edit"><button class="active" onclick="change()">ใช้ค่าที่แก้</button><small id="angleHint"></small><button onclick="removeTable()">ลบ</button></section>
-<section><button id="add" onclick="modeSet('add')">＋ แตะวางทีละชิ้น</button><button onclick="modeSet('move')">ลากย้าย</button></section>
-</div><div class="panel"><h3>สรุปผัง</h3><small>ผังประมาณจากภาพดาวเทียม · แนวแบ่ง 4 เลนเป็นแนวสมมติ</small><output id="stats"></output>
-<details><summary style="cursor:pointer;padding:10px 0;font-weight:bold">โซน B · ถนนที่ปิดจัดงาน</summary>
+<section><button id="add" onclick="modeSet('add')">＋ แตะวางทีละชิ้น</button><button onclick="modeSet('move')">ลากย้าย</button></section></div>
+<div id="more"><h3>สรุปผัง</h3><small>ผังประมาณจากภาพดาวเทียม · แนวแบ่ง 4 เลนเป็นแนวสมมติ</small><output id="stats"></output><details id="roadOptions"><summary style="cursor:pointer;padding:10px 0;font-weight:bold">โซน B · ถนนที่ปิดจัดงาน</summary>
 <div id="zoneInfo"></div>
 <div id="controls">
 <label>เลื่อนตามถนน<input type="range" id="loc" max="100"></label>
@@ -71,16 +107,51 @@ aside input[type=number]{width:76px}#chairs{width:auto;min-height:18px;accent-co
 </div>
 <small>ขอบเขตสีส้มเป็นพื้นที่รวมโดยประมาณ ปรับแล้วโต๊ะยังอยู่ที่เดิม</small>
 <section><button onclick="commit({...s,z:{...zone(),hide:!zone().hide}})" id="toggleZone"></button><button onclick="commit({...s,z:initialZone})">คืนค่าตัวอย่าง</button></section></details>
-</div><div class="panel"><h3>ระยะและพื้นที่</h3>
-<button onclick="modeSet('measure');fit();pts=[[146.5,538],[283.5,538]];draw()">ดูแนวอ้างอิง 72 ฟุต</button><br><small id="scaleInfo"></small><section><button onclick="modeSet('measure')">วัดระยะ</button><button onclick="modeSet('move');if(s.t.every((t,i)=>allowed([t],s.t.slice(0,i),referenceScale)))commit({...s,k:referenceScale})">คืนสเกลจากภาพ</button></section>
-<section><button onclick="modeSet('scale')">ตั้งระยะจริง</button><button onclick="modeSet('area')">วาดขอบเขต</button></section>
-<section><button onclick="finish()">ปิดรูป</button><button onclick="if(confirm('ล้างเฉพาะขอบเขตที่วาดหรือไม่?')){commit({...s,p:[]});modeSet('move')}">ล้างขอบเขต</button></section>
-<small>พื้นที่คำนวณตามขอบที่วาด รวมสิ่งกีดขวางภายใน ไม่หักทางเดินหรือเก้าอี้</small>
-<hr><section><button onclick="$('file').click()">เปิดไฟล์ผัง</button><button onclick="modeSet('move');fit();print()">พิมพ์ / PDF</button></section>
+<details><summary>วัดระยะและตั้งมาตราส่วน</summary><button onclick="modeSet('measure');fit();pts=[[146.5,538],[283.5,538]];draw()">ดูแนวอ้างอิง 72 ฟุต</button><br><small id="scaleInfo"></small><section><button onclick="modeSet('measure')">วัดระยะ</button><button onclick="modeSet('move');if(s.t.every((t,i)=>allowed([t],s.t.slice(0,i),referenceScale)))commit({...s,k:referenceScale})">คืนสเกลจากภาพ</button></section><section><button onclick="modeSet('scale')">ตั้งระยะจริง</button></section><small>พื้นที่คำนวณตามขอบที่วาด รวมสิ่งกีดขวางภายใน ไม่หักทางเดินหรือเก้าอี้</small></details>
+<details><summary>เปิดไฟล์และพิมพ์ผัง</summary><hr><section><button onclick="$('file').click()">เปิดไฟล์ผัง</button><button onclick="modeSet('move');fit();print()">พิมพ์ / PDF</button></section>
 <input hidden id="file" type="file" accept=".json">
-<small>บันทึกเป็นไฟล์ JSON เพื่อเปิดต่อบนอุปกรณ์อื่น</small>
-</div></aside></main>
+<small>บันทึกเป็นไฟล์ JSON เพื่อเปิดต่อบนอุปกรณ์อื่น</small></details>
+<section><button onclick="if(confirm('ล้างเฉพาะขอบเขตที่วาดหรือไม่?')){commit({...s,p:[]});modeSet('move')}">ล้างขอบเขต</button><button id="resetPlan" onclick="resetPlan()">ล้างทั้งผัง</button></section></div></div></main>
 <script>
+let page='auto'
+function switchPage(next){
+ page=next==='multi'?'auto':next
+ if((next==='auto'||next==='multi')&&fixture()){chooseShape('round');if(next==='multi')modeSet('multi')}
+ else modeSet(next==='multi'?'multi':'move')
+ if(next==='add')$('extra').open=true
+ if(next==='auto')$('extra').open=false
+ window.scrollTo(0,0)
+}
+function runAuto(){
+ if(fixture())chooseShape('round')
+ if(mode==='area')return finish()
+ if($('target').value==='draw'&&!s.p.length)return startBoundary()
+ if($('target').value==='B'&&zone().hide)commit({...s,z:{...zone(),hide:false}})
+ autoPlace()
+}
+function showMenu(){
+ const current=mode==='multi'?'multi':sel>=0||mode==='add'?'add':page
+ for(const [id,key] of [['tabAuto','auto'],['tabAdd','add'],['multi','multi'],['tabMore','more']]){
+  $(id).classList.toggle('active',key===current)
+  $(id).setAttribute('aria-pressed',key===current)
+ }
+ $('auto').hidden=current!=='auto'
+ $('bulk').hidden=current!=='multi'
+ $('custom').hidden=$('manual').hidden=current!=='add'
+ $('more').hidden=current!=='more'
+ $('extra').hidden=!['auto','add'].includes(current)
+ $('stagePolicy').hidden=current!=='auto'
+ $('quick').hidden=sel>=0
+ $('editTitle').textContent=sel>=0?'แก้ไขรายการที่เลือก':'เพิ่มโต๊ะหรือวัตถุ'
+ $('extraTitle').textContent=current==='add'?'ชนิด ชื่อ และขนาด':'ตั้งค่าโต๊ะ เก้าอี้ และระยะห่าง'
+ if(current==='add')$('extra').open=true
+ $('roadShortcut').hidden=$('target').value!=='B'
+ $('manualCount').value=$('qty').value
+ const tables=s.t.filter(t=>!t.kind)
+ $('summaryLine').textContent=tables.length+' โต๊ะ · '+tables.reduce((a,t)=>a+(t.seats||0),0)+' ที่นั่ง'
+ $('context').textContent=mode==='area'?'แตะจุดรอบพื้นที่ แล้วแตะจุดแรกสีเขียวเพื่อปิดรูป':($('shape').value==='round'?'โต๊ะกลม '+$('w').value:'โต๊ะเหลี่ยม '+$('w').value+' × '+$('h').value)+' ม. · '+($('chairs').checked?$('seats').value:0)+' ที่นั่ง/โต๊ะ · เว้น '+$('gap').value+' ม. · เลขเริ่ม '+$('num').value
+ document.querySelector('.mainAction').textContent=mode==='area'?'ปิดรูปและบันทึก':$('target').value==='draw'&&!s.p.length?'เริ่มวาดพื้นที่':'จัดโต๊ะอัตโนมัติ'
+}
 const referenceScale=137/(72*0.3048)
 
 const $=id=>document.getElementById(id),svg=document.querySelector('svg'),layer=document.createElementNS(svg.namespaceURI,'g')
@@ -132,7 +203,7 @@ function multiUI(){
  const on=mode==='multi'
  $('groupTools').hidden=!on
  $('multi').classList.toggle('active',on)
- $('multi').textContent=on?'เสร็จสิ้น':'เลือกหลายชิ้น'
+ $('multi').textContent='เลือกหลายชิ้น'
  $('removeMany').textContent='ลบที่เลือก ('+picked.size+')'
  $('removeMany').disabled=!picked.size
  $('edges').hidden=!$('shape').value.startsWith('poly')
@@ -358,7 +429,7 @@ function autoPlace(){
  }
  if(!confirm(proposal+message+(rowWidth?' • แถวละ '+rowWidth+' โต๊ะ'+(missing?' แถวสุดท้าย '+(rowWidth-missing)+' โต๊ะ':''):'')+(proposal?'\nยืนยันหมุนเวทีและวางโต๊ะหรือไม่? ยกเลิกเพื่อคงผังเดิม':'\nเพิ่มตามจำนวนนี้หรือไม่? ตรวจทางเดินและขอบเขตจริงก่อนใช้งาน')))return
  commit({...s,t:objects.concat(items),last:group})
- modeSet('multi');pickAll(true)
+ page='auto';modeSet('multi');pickAll(true)
  const X=poly.map(p=>p[0]),Y=poly.map(p=>p[1])
  box=[Math.min(...X)-25,Math.min(...Y)-25,Math.max(...X)-Math.min(...X)+50,Math.max(...Y)-Math.min(...Y)+50];view();window.scrollTo(0,0)
 }
@@ -372,7 +443,7 @@ function estimate(){
 }
 $('seatPanel').oninput=estimate
 $('w').oninput=$('h').oninput=estimate
-function fields(){multiUI();$('stageHint').hidden=$('shape').value!=='stage';$('edgeHelp').hidden=$('edges').hidden
+function fields(){multiUI();showMenu();$('stageHint').hidden=$('shape').value!=='stage';$('edgeHelp').hidden=$('edges').hidden
  $('seatPanel').hidden=fixture()
  estimate()
  $('number').hidden=fixture()
@@ -383,6 +454,7 @@ function fields(){multiUI();$('stageHint').hidden=$('shape').value!=='stage';$('
  $('resize').hidden=!s.last||!s.t.some(t=>t.group===s.last&&!t.zone)
 }
 function preset(){
+ if(fixture())page='add'
  const kind=$('shape').value
  sideFields();const [w,h]={tent:[3,3],poly5:[3,3],poly6:[3,3],round:[1.5,1.5],rect:[1.8,.8],stage:[8,4],booth:[3,3],other:[4,2]}[kind]
  $('w').value=w;$('h').value=h;$('label').value=names[kind]||''
@@ -492,7 +564,7 @@ function fit(){box=[-12,-35,659,980];view()}
 function view(){svg.setAttribute('viewBox',box.join(' '));ruler();handle();if(mode==='area')draw()}
 function zoom(f){if(box[2]*f<45||box[2]*f>2400)return;box=box.map((v,i)=>i<2?v+box[i+2]*(1-f)/2:v*f);view()}
 function nextNum(){return Math.max(0,...s.t.filter(t=>!t.kind).map(a=>a.n))+1}
-function modeSet(m){relocate=false;drag=null;picked.clear();mode=m;sel=-1;pts=[];if(m!='add'||s.t.some(t=>t.n==+$('num').value))$('num').value=nextNum();draw()}
+function modeSet(m){if(m==='area')page='auto';relocate=false;drag=null;picked.clear();mode=m;sel=-1;pts=[];if(m!='add'||s.t.some(t=>t.n==+$('num').value))$('num').value=nextNum();draw()}
 const initialZone={loc:43,len:186,spanRoad:80,side:0,hide:false}
 function zone(){return s.z||initialZone}
 let preview
@@ -564,6 +636,7 @@ function change(){let v=values(sel);if(v)update(sel,v)}
 function removeTable(){if(!confirm('ลบรายการนี้หรือไม่?'))return;commit({...s,t:s.t.filter((a,i)=>i!=sel)});modeSet('move')}
 let relocate=false
 function startBoundary(){
+ $('target').value='draw'
  if(mode==='area')return modeSet('move')
  if(fixture())chooseShape('round')
  modeSet('area')
@@ -611,7 +684,7 @@ function resetPlan(){
  commit({map:2,k:referenceScale,t:[],p:[],z:{...initialZone,hide:true}})
  $('target').value='draw'
  $('chairs').checked=true;$('seats').value=10;$('gap').value=2;$('qty').value=10;$('cols').value=5;$('strictStage').checked=false
- chooseShape('round');fit();window.scrollTo(0,0)
+ page='auto';chooseShape('round');fit();window.scrollTo(0,0)
  warn('ล้างแล้ว • กดย้อนกลับเพื่อคืนผังเดิมได้ก่อนปิดหน้า')
 }
 function pickTables(){
@@ -640,7 +713,7 @@ function toolState(area){
  const drawing=mode==='area'
  $('drawBtn').textContent=drawing?'ยกเลิกวาด':'วาดพื้นที่'
  $('drawTools').hidden=!drawing
- $('closeArea').disabled=pts.length<3
+ $('closeArea').hidden=true
  $('backPoint').disabled=!pts.length
  $('pointCount').textContent=pts.length+' จุด'
  $('moveMany').disabled=!picked.size
@@ -685,7 +758,7 @@ if(mode==="multi"&&relocate){drag=null;return moveCenter(e)}
 if(mode==="multi"){let d=drag;drag=null;return endMany(d)}
 let {i,pos,moved}=drag;drag=null
 let [x,y]=point(e)
-if(i>=0){sel=i;if(pos)update(i,pos);let t=s.t[i];if(!t.kind){$('chairs').checked=!!t.seats;$('seats').value=t.seats||10;$('gap').value=t.gap??2}$('num').value=t.n;$('w').value=t.w;$('h').value=t.h;$('shape').value=t.kind||(t.c?'round':'rect');$('label').value=t.label||'';sideFields(t.sides)}
+if(i>=0){page='add';sel=i;if(pos)update(i,pos);let t=s.t[i];if(!t.kind){$('chairs').checked=!!t.seats;$('seats').value=t.seats||10;$('gap').value=t.gap??2}$('num').value=t.n;$('w').value=t.w;$('h').value=t.h;$('shape').value=t.kind||(t.c?'round':'rect');$('label').value=t.label||'';sideFields(t.sides)}
 else if(moved)return
 else if(mode=='add'){let v=values(-1);if(v){if(!allowed([{...v,x,y,r:0}],s.t))return;commit({...s,t:[...s.t,{...v,x,y,r:0}]});if(v.kind){modeSet('move');sel=s.t.length-1;draw();return}$('num').value=v.n+1;while(s.t.some(t=>t.n==+$('num').value))$('num').stepUp()}}
 else if(mode=='measure'){if(pts.length===2)pts=[];pts.push([x,y])}
@@ -701,7 +774,10 @@ $('file').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text()
  if(!Array.isArray(t.sides)||t.sides.length!==+t.kind.slice(4)||!polygon(t.sides))throw Error()
  Object.assign(t,polygon(t.sides))
  }}
- commit({...v,k:v.k===6.1||Math.abs(v.k-Math.hypot(82,172)/29.8704)<1e-8?referenceScale:(v.k||referenceScale)});$('target').value=s.p.length?'draw':'A';modeSet('move');fit()}catch{alert('กรุณาใช้ไฟล์ผังบึงแก่นนครรุ่น 2')}e.target.value=''}
-if(s.p.length||s.z?.hide)$('target').value='draw'
+ commit({...v,k:v.k===6.1||Math.abs(v.k-Math.hypot(82,172)/29.8704)<1e-8?referenceScale:(v.k||referenceScale)});$('target').value=s.p.length?'draw':'A';switchPage('auto');fit()}catch{alert('กรุณาใช้ไฟล์ผังบึงแก่นนครรุ่น 2')}e.target.value=''}
+$('manualCount').oninput=()=>$('qty').value=$('manualCount').value
+$('extra').addEventListener('input',()=>{if(page==='auto')showMenu()})
+$('target').onchange=()=>{if(mode==='area')modeSet('move');draw()}
+if(s.p.length)$('target').value='draw'
 modeSet("move");fit();draw()
 </script></html>
