@@ -1,1 +1,200 @@
-<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Area Management V7.1</title><style>@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap');*{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:#352b2b;font:14px 'Noto Sans Thai',sans-serif}header{background:#74232e;color:white;padding:20px;border-bottom:4px solid #c9a45d}h1{margin:0;font-size:24px}main{display:grid;grid-template-columns:1fr 310px;gap:14px;padding:14px}section,aside{background:white;border-radius:14px;padding:14px}label{display:block;margin:8px 0}input,select,button{font:inherit;padding:9px;border:1px solid #d6c8b8;border-radius:8px}input,select{width:100%}button{background:#74232e;color:white;cursor:pointer;margin:3px}button.secondary{background:white;color:#74232e}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.view{overflow:auto;background:#eeeae2;border-radius:10px;max-height:75vh}svg{display:block;width:100%;height:650px;touch-action:none}#stats{font-weight:700;color:#74232e;padding:10px}small{color:#756a62}@media(max-width:700px){main{grid-template-columns:1fr}svg{height:500px}}</style><header><small style="color:#e8cc91">ศาลเจ้าปึงเถ่ากงม่า ขอนแก่น • V7.1</small><h1>ระบบจัดพื้นที่และโต๊ะ</h1></header><main><section><div id="stats"></div><button onclick="zoom(1.25)">＋ ซูม</button><button onclick="zoom(.8)">− ซูม</button><button onclick="z=1;draw()">พอดี</button><button onclick="undo()">ย้อนกลับ</button><button onclick="save()">บันทึก</button><button onclick="exportSVG()">ส่งออก SVG</button><div class="view"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></div><small>แตะพื้นที่เพื่อเพิ่มโต๊ะเมื่อเปิดโหมดวางโต๊ะ • ลากโต๊ะเพื่อย้าย • สีแดงหมายถึงโต๊ะชิดเกินกำหนดหรืออยู่นอกพื้นที่</small><div id="msg" role="status"></div></section><aside><b>ขอบเขตพื้นที่</b><div class="fields"><label>ถนนกว้าง (ม.)<input id="w" type="number" value="14.02" min="2" max="50" step=".1"></label><label>ถนนยาว (ม.)<input id="l" type="number" value="82.91" min="2" max="300" step=".1"></label><label>เลื่อนถนนตามยาว<input id="off" type="number" value="0" step="1"></label><label>เลื่อนข้ามเลน<input id="cross" type="number" value="0" step="1"></label></div><hr><b>จัดโต๊ะ</b><div class="fields"><label>โซน<select id="zone"><option>A</option><option>B</option></select></label><label>จำนวนเพิ่ม<input id="qty" type="number" value="12" min="1" max="500"></label><label>เส้นผ่านศูนย์กลาง (ม.)<input id="d" type="number" value="1.6" min=".5" max="5" step=".1"></label><label>ช่องว่าง (ม.)<input id="gap" type="number" value=".9" min="0" max="5" step=".1"></label></div><button onclick="auto()">เพิ่มอัตโนมัติ</button><button id="mode" onclick="placing=!placing;this.textContent=placing?'หยุดวางโต๊ะ':'แตะวางโต๊ะ'">แตะวางโต๊ะ</button><button onclick="renumber()">เรียงเลขใหม่</button><hr><b>โต๊ะที่เลือก</b><label>หมายเลข<input id="num" type="number" min="1"></label><button onclick="rename()">แก้เลข</button><button onclick="remove()">ลบโต๊ะ</button><button class="secondary" onclick="if(confirm('ล้างโต๊ะทั้งหมด?')){snap();ts=[];sel=null;draw()}">ล้างทั้งหมด</button><p><small>ถอดรูปทรงจากผังเดิมโดยประมาณ ใช้ความยาวถนน 82.91 ม. เป็นสเกลหลัก ความกว้างเริ่มต้น 14.02 ม. ยังไม่ได้ตรวจสอบกับวงกลมอ้างอิง พื้นที่คงเหลือหักเฉพาะตัวโต๊ะ ไม่รวมเก้าอี้และทางฉุกเฉิน</small></p></aside></main><script>const $=x=>document.getElementById(x),s=$('map'),keys=['w','l','off','cross','d','gap'];let ts=[],sel=null,placing=false,z=1,drag=null,hist=[],id=0;const v=k=>Number($(k).value),cl=(k,a,b)=>Math.max(a,Math.min(b,v(k)||a)),cfg=()=>({w:cl('w',2,50),l:cl('l',2,300),off:cl('off',-100,100),cross:cl('cross',-50,50),d:cl('d',.5,5),g:cl('gap',0,5)});function snap(){hist.push(JSON.stringify(ts));if(hist.length>50)hist.shift()}function undo(){if(hist.length){ts=JSON.parse(hist.pop());sel=null;draw()}}function zoom(f){z=Math.max(.7,Math.min(5,z*f));draw()}const scale=82.91/Math.hypot(397,776),origin=[550,110],u=[397/Math.hypot(397,776),776/Math.hypot(397,776)],q=[u[1],-u[0]],P=([x,y])=>[(x-origin[0])*scale,(y-origin[1])*scale],A=[[242,468],[370,426],[393,466],[438,467],[445,505],[487,503],[534,541],[540,575],[589,566],[609,650],[606,724],[587,775],[558,818],[535,796],[491,835],[445,856],[398,865],[351,855],[306,833],[269,803],[324,783],[338,751],[302,554],[267,563]].map(P),grass=[[380,373],[430,339],[492,313],[566,301],[679,552],[540,577],[534,539],[489,544],[484,502],[444,506],[438,467],[393,470]].map(P),stage=[[210,578],[294,548],[340,741],[261,765]].map(P),roadWing=[[625,594],[746,548],[797,658],[645,716]].map(P);function poly(b){return b.p.map(p=>p.join(',')).join(' ')}function bounds(p,zone){let x=Math.min(...p.map(a=>a[0])),y=Math.min(...p.map(a=>a[1]));return {zone,p,x,y,w:Math.max(...p.map(a=>a[0]))-x,h:Math.max(...p.map(a=>a[1]))-y}}function road(c){let pt=(x,y)=>[u[0]*y+q[0]*x,u[1]*y+q[1]*x];return [pt(c.cross-c.w/2,c.off),pt(c.cross+c.w/2,c.off),pt(c.cross+c.w/2,c.off+c.l),pt(c.cross-c.w/2,c.off+c.l)]}function rects(c){return [bounds(A,'A'),bounds(road(c),'B'),bounds(roadWing,'B')]}function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let a=p[i],b=p[j];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes}return yes}function fits(t,b){for(let i=0;i<24;i++){let x=t.x+Math.cos(i*Math.PI/12)*t.d/2,y=t.y+Math.sin(i*Math.PI/12)*t.d/2;if(!inside(x,y,b.p)||inside(x,y,grass)||inside(x,y,stage))return false}return true}function areaPoly(p){return Math.abs(p.reduce((n,a,i)=>{let b=p[(i+1)%p.length];return n+a[0]*b[1]-a[1]*b[0]},0))/2}function clearAt(t,c){return ts.every(a=>Math.hypot(a.x-t.x,a.y-t.y)>=(a.d+t.d)/2+c.g-.0001)}function el(tag,a,p=s){let e=document.createElementNS(s.namespaceURI,tag);for(let k in a)e.setAttribute(k,a[k]);p.append(e);return e}function label(x,y,t,size=.8,p=s){let e=el('text',{x,y,'font-size':size,'text-anchor':'middle','dominant-baseline':'central',fill:'#392e2e','pointer-events':'none'},p);e.textContent=t}function draw(){let c=cfg(),bs=rects(c),left=Math.min(...bs.map(b=>b.x))-4,right=Math.max(...bs.map(b=>b.x+b.w))+4,top=Math.min(...bs.map(b=>b.y))-4,bottom=Math.max(...bs.map(b=>b.y+b.h))+4;s.replaceChildren();s.setAttribute('viewBox',[left,top,right-left,bottom-top].join(' '));s.style.width=100*z+'%';s.style.height=650*z+'px';for(let b of bs){el('polygon',{points:poly(b),fill:b.zone==='A'?'#f4e5c7':'#d4d8dc',stroke:'#9b753d','stroke-width':.13})}for(let i=1;i<4;i++){let x=c.cross-c.w/2+c.w*i/4;el('line',{x1:u[0]*c.off+q[0]*x,y1:u[1]*c.off+q[1]*x,x2:u[0]*(c.off+c.l)+q[0]*x,y2:u[1]*(c.off+c.l)+q[1]*x,stroke:'#fff','stroke-width':.12,'stroke-dasharray':'1 1'})}el('polygon',{points:grass.map(p=>p.join(',')).join(' '),fill:'#a7c4a1',stroke:'#52785a','stroke-width':.15});el('polygon',{points:stage.map(p=>p.join(',')).join(' '),fill:'#c9b7a6',stroke:'#8a6e59','stroke-width':.15});let g=P([510,435]),st=P([273,650]),aa=P([440,690]),bb=P([745,420]);label(...g,'สนามหญ้า',1.3);label(...st,'เวที',1.2);label(...aa,'โซน A',1.5);label(...bb,'โซน B',1.5);let bad=0;for(let t of ts){let invalid=!bs.some(b=>fits(t,b))||ts.some(a=>a.id!==t.id&&Math.hypot(a.x-t.x,a.y-t.y)<(a.d+t.d)/2+c.g-.0001);if(invalid)bad++;let g=el('g',{'data-id':t.id,style:'cursor:grab'});el('circle',{cx:t.x,cy:t.y,r:t.d/2,fill:invalid?'#ef9292':sel===t.id?'#8bc6f5':'#e9c779',stroke:'#79572a','stroke-width':.09},g);label(t.x,t.y,t.n,Math.min(.7,t.d*.4),g)}let area=0;for(let y=top;y<bottom;y+=.4)for(let x=left;x<right;x+=.4)if(bs.some(b=>inside(x,y,b.p))&&!inside(x,y,grass)&&!inside(x,y,stage))area+=.16;let used=ts.reduce((n,t)=>n+Math.PI*t.d*t.d/4,0);$('stats').textContent=ts.length+' โต๊ะ · '+ts.length*10+' ที่นั่ง · พื้นที่ '+area.toFixed(1)+' ตร.ม. · คงเหลือประมาณ '+(area-used).toFixed(1)+' ตร.ม.';$('msg').textContent=bad?'ตรวจสอบ '+bad+' โต๊ะที่ชิดหรืออยู่นอกพื้นที่':''}function next(){return Math.max(0,...ts.map(t=>t.n))+1}function add(x,y){ts.push({x,y,d:cfg().d,n:next(),id:++id});sel=id;$('num').value=ts.at(-1).n}function auto(){snap();let c=cfg(),zones=rects(c).filter(b=>b.zone===$('zone').value),p=c.d+c.g,n=cl('qty',1,500),added=0;for(let b of zones)for(let y=b.y+c.d/2;y<=b.y+b.h-c.d/2+.0001&&added<n;y+=p)for(let x=b.x+c.d/2;x<=b.x+b.w-c.d/2+.0001&&added<n;x+=p){if(fits({x,y,d:c.d},b)&&clearAt({x,y,d:c.d},c)){add(x,y);added++}}draw();$('msg').textContent+=' เพิ่ม '+added+' จาก '+n+' โต๊ะ'}function point(e){let p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}s.onpointerdown=e=>{let p=point(e),g=e.target.closest('[data-id]');if(g){snap();sel=+g.dataset.id;let t=ts.find(t=>t.id===sel);$('num').value=t.n;drag={dx:t.x-p.x,dy:t.y-p.y};s.setPointerCapture(e.pointerId);draw()}else if(placing){let c=cfg(),t={x:p.x,y:p.y,d:c.d};if(rects(c).some(b=>fits(t,b))){snap();add(p.x,p.y);draw()}}};s.onpointermove=e=>{if(!drag)return;let p=point(e),t=ts.find(t=>t.id===sel);t.x=p.x+drag.dx;t.y=p.y+drag.dy;draw()};s.onpointerup=s.onpointercancel=()=>drag=null;function rename(){let t=ts.find(t=>t.id===sel),n=v('num');if(!t||!Number.isInteger(n)||n<1||ts.some(a=>a.id!==sel&&a.n===n))return;snap();t.n=n;draw()}function remove(){snap();ts=ts.filter(t=>t.id!==sel);sel=null;draw()}function renumber(){snap();ts.sort((a,b)=>Math.round(a.y*2)-Math.round(b.y*2)||a.x-b.x).forEach((t,i)=>t.n=i+1);draw()}function save(){localStorage.setItem('areamamt-v71',JSON.stringify({ts,id,settings:keys.map(k=>$(k).value)}));$('msg').textContent='บันทึกในเครื่องแล้ว'}function exportSVG(){let u=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(s)],{type:'image/svg+xml'})),a=document.createElement('a');a.href=u;a.download='areamamt.svg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}keys.forEach(k=>$(k).onchange=draw);try{let a=JSON.parse(localStorage.getItem('areamamt-v71'));if(a){ts=a.ts;id=a.id;keys.forEach((k,i)=>$(k).value=a.settings[i])}}catch(e){}draw();</script></html>
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลานหน้าศาลเจ้า · บึงแก่นนคร</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#193e3a;background:#eff4f3}header,section,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{background:#103f39;color:white;padding:14px 4%;font-size:19px}header b{margin-right:auto}main{display:grid;grid-template-columns:1fr 310px;height:calc(100dvh - 70px)}article{position:relative;background:radial-gradient(#d7e2df .8px,transparent 1px) 0 0/18px 18px;min-height:0}svg{width:100%;height:100%;touch-action:none;display:block;user-select:none}aside{background:white;padding:18px;overflow:auto}button,input,select{font:inherit;border:1px solid #cbdad7;border-radius:9px;background:white;color:inherit;padding:8px;min-height:40px}button{cursor:pointer}button:hover,.active,#add{background:#147567;color:white}header button{background:transparent;font-size:14px}input{width:78px}section{margin:10px 0}h3{margin:14px 0 6px;font-size:16px}small{color:#53716e}footer{position:absolute;bottom:10px;left:12px}footer button{min-width:42px}#tip{position:absolute;top:10px;left:12px;background:#fff;padding:6px 12px;border-radius:9px;pointer-events:none}output{display:block;background:#e6f5ee;padding:12px;border-radius:10px}hr{border:0;border-top:1px solid #e1ebe8;margin:16px 0}
+@media(max-width:720px){main{display:block;height:auto}article{height:54dvh}header{font-size:14px;padding:8px}aside{padding:10px}aside button{font-size:14px}aside section{gap:5px}h3{margin-top:6px}}
+@media print{header,aside,footer,#tip{display:none}main{display:block;height:95vh}article{height:100%}}
+#controls label{display:flex;align-items:center;justify-content:space-between}#controls input{width:56%;padding:0;margin:0;accent-color:#bc591c}#zoneInfo{color:#994219}[hidden]{display:none!important}#label{width:138px}aside input{width:62px}aside section{margin:7px 0}aside{padding:13px}main{grid-template-columns:1fr 365px}#tip{font-size:13px}#scaleBar{position:absolute;bottom:16px;right:14px;background:white;padding:4px;text-align:center;font-size:12px;border-bottom:3px solid #193e3a;pointer-events:none}@media(max-width:720px){article{height:43dvh}aside{padding:10px}header b{font-size:13px}header{gap:4px}header button{padding:5px}aside input{width:58px}}@media print{#scaleBar{display:none}}</style>
+<header><b>ลานหน้าศาลเจ้า · บึงแก่นนคร</b><button onclick="undo()">↶ ย้อนกลับ</button><button onclick="saveFile()">บันทึก</button></header>
+<main><article>
+<svg xmlns="http://www.w3.org/2000/svg" width="635" height="900" viewBox="0 0 635 900">
+<defs><pattern id="tile" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)"><rect width="14" height="14" fill="#faf6ee"/><path d="M14 0H0V14" fill="none" stroke="#ece5d9"/></pattern>
+<g id="leaf"><circle r="20" fill="#bad6b6" stroke="#78a486"/><circle r="14" fill="#9dc6a0"/><path d="M0 -11V11M-10 -6L10 6M-10 6L10 -6" stroke="#709d79"/></g></defs>
+<rect width="635" height="900" fill="#edf2ea"/>
+<path fill="url(#tile)" stroke="#c6bba6" stroke-width="2" d="M-5 0H199L514 627L455 598L407 625L296 647L48 635L0 620Q40 509 -5 405Z"/>
+<g transform="translate(215 538)" fill="none" stroke="#c6b6a1"><circle r="155" stroke-width="2"/><circle r="64" stroke-width="9"/><circle r="22" stroke-width="5"/><path d="M-16 -57L0 -23L16 -57" stroke-width="4" transform="rotate(0)"/><path d="M-16 -57L0 -23L16 -57" stroke-width="4" transform="rotate(45)"/><path d="M-16 -57L0 -23L16 -57" stroke-width="4" transform="rotate(90)"/><path d="M-16 -57L0 -23L16 -57" stroke-width="4" transform="rotate(135)"/><path d="M-16 -57L0 -23L16 -57" stroke-width="4" transform="rotate(180)"/><path d="M-16 -57L0 -23L16 -57" stroke-width="4" transform="rotate(225)"/><path d="M-16 -57L0 -23L16 -57" stroke-width="4" transform="rotate(270)"/><path d="M-16 -57L0 -23L16 -57" stroke-width="4" transform="rotate(315)"/></g>
+<path fill="#a9d1af" stroke="#548765" stroke-width="2" d="M185 353Q235 287 314 299L396 471L308 480L304 450L272 455L267 422L237 428L231 397L199 404Z"/>
+<path fill="none" stroke="#edf6de" stroke-width="4" d="M210 327L221 363L252 354L261 389L292 381L299 413L330 408L336 441L378 435"/>
+<path fill="#e4dfd6" stroke="#afa897" d="M322 0H635V146L501 276L367 150Z"/>
+<path fill="#d9d5ce" stroke="#a29c93" stroke-width="2" d="M310 777L350 755L345 686L425 633L455 665L505 752L452 795L380 828L338 858Z M531 355L635 315V524L580 497Z"/>
+<path fill="none" stroke="#aaa59e" d="M345 686L389 722L457 687M389 722L411 790L350 755M389 722L425 633"/>
+<use href="#leaf" transform="translate(20 105) scale(1.55)"/><use href="#leaf" transform="translate(72 41) scale(1.0)"/><use href="#leaf" transform="translate(147 90) scale(0.8)"/><use href="#leaf" transform="translate(27 194) scale(1.9)"/><use href="#leaf" transform="translate(85 213) scale(1.5)"/><use href="#leaf" transform="translate(125 266) scale(1.25)"/><use href="#leaf" transform="translate(155 330) scale(1.75)"/><use href="#leaf" transform="translate(205 230) scale(1.05)"/><use href="#leaf" transform="translate(213 277) scale(1.3)"/><use href="#leaf" transform="translate(245 258) scale(0.9)"/><use href="#leaf" transform="translate(62 350) scale(0.9)"/><use href="#leaf" transform="translate(100 352) scale(0.65)"/><use href="#leaf" transform="translate(73 664) scale(1.5)"/><use href="#leaf" transform="translate(124 662) scale(1.6)"/><use href="#leaf" transform="translate(186 668) scale(1.5)"/><use href="#leaf" transform="translate(254 650) scale(1.7)"/><use href="#leaf" transform="translate(309 647) scale(1.45)"/><use href="#leaf" transform="translate(282 710) scale(1.75)"/><use href="#leaf" transform="translate(242 746) scale(1.6)"/><use href="#leaf" transform="translate(109 759) scale(2.45)"/><use href="#leaf" transform="translate(48 837) scale(2.0)"/><use href="#leaf" transform="translate(186 855) scale(2.15)"/><use href="#leaf" transform="translate(262 818) scale(1.8)"/><use href="#leaf" transform="translate(571 276) scale(1.5)"/><use href="#leaf" transform="translate(610 246) scale(1.35)"/><use href="#leaf" transform="translate(558 331) scale(1.15)"/><path id="road148" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#b3b4ae" stroke-width="148"/><path id="road145" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#e5e2db" stroke-width="145"/><path id="road111" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#828e96" stroke-width="111"/><path id="road107" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#c3cdd2" stroke-width="107"/><path id="road2" d="M145 -60Q266 40 354 220L705 952" fill="none" stroke="#fff6c6" stroke-width="2"/><polyline points="127.80,-39.19 130.11,-37.27 132.41,-35.34 134.70,-33.39 137.00,-31.42 139.28,-29.44 141.56,-27.45 143.83,-25.44 146.10,-23.41 148.36,-21.37 150.62,-19.31 152.87,-17.23 155.11,-15.14 157.35,-13.03 159.58,-10.91 161.81,-8.77 164.03,-6.62 166.24,-4.45 168.45,-2.26 170.66,-0.06 172.86,2.16 175.05,4.39 177.24,6.64 179.42,8.91 181.59,11.19 183.76,13.49 185.92,15.80 188.08,18.13 190.23,20.48 192.38,22.84 194.52,25.22 196.66,27.61 198.78,30.02 200.91,32.45 203.03,34.89 205.14,37.35 207.24,39.82 209.34,42.31 211.44,44.82 213.53,47.34 215.61,49.88 217.68,52.43 219.76,55.00 221.82,57.59 223.88,60.19 225.93,62.81 227.98,65.45 230.02,68.10 232.06,70.77 234.09,73.45 236.11,76.15 238.13,78.87 240.14,81.60 242.15,84.35 244.15,87.11 246.15,89.89 248.14,92.69 250.12,95.50 252.10,98.33 254.07,101.18 256.03,104.04 257.99,106.92 259.95,109.81 261.89,112.72 263.83,115.65 265.77,118.59 267.70,121.55 269.62,124.53 271.54,127.52 273.45,130.53 275.36,133.55 277.26,136.59 279.15,139.65 281.04,142.72 282.92,145.81 284.80,148.92 286.67,152.04 288.54,155.18 290.39,158.33 292.25,161.50 294.09,164.69 295.93,167.89 297.77,171.11 299.59,174.35 301.42,177.60 303.23,180.87 305.04,184.16 306.85,187.46 308.64,190.77 310.44,194.11 312.22,197.46 314.00,200.83 315.77,204.21 317.54,207.61 319.30,211.02 321.06,214.45 322.81,217.90 324.55,221.37 326.29,224.85 328.02,228.35 329.74,231.86 680.65,963.67" stroke="#fff" stroke-width="1.6" stroke-dasharray="11 9" fill="none"/><polyline points="162.20,-80.81 164.73,-78.71 167.24,-76.60 169.76,-74.47 172.26,-72.32 174.76,-70.16 177.24,-67.98 179.73,-65.78 182.20,-63.57 184.67,-61.34 187.12,-59.09 189.58,-56.83 192.02,-54.56 194.46,-52.26 196.89,-49.95 199.31,-47.63 201.72,-45.29 204.13,-42.93 206.53,-40.55 208.92,-38.16 211.30,-35.76 213.68,-33.34 216.05,-30.90 218.41,-28.44 220.77,-25.97 223.11,-23.49 225.45,-20.99 227.79,-18.47 230.11,-15.93 232.43,-13.38 234.74,-10.82 237.04,-8.24 239.34,-5.64 241.62,-3.02 243.91,-0.39 246.18,2.25 248.44,4.91 250.70,7.59 252.95,10.29 255.20,13.00 257.43,15.72 259.66,18.46 261.88,21.22 264.10,23.99 266.30,26.78 268.50,29.59 270.69,32.41 272.88,35.24 275.05,38.10 277.22,40.97 279.39,43.85 281.54,46.75 283.69,49.67 285.83,52.60 287.96,55.54 290.09,58.51 292.21,61.49 294.32,64.48 296.42,67.49 298.52,70.52 300.61,73.56 302.69,76.62 304.76,79.69 306.83,82.78 308.89,85.89 310.94,89.01 312.99,92.14 315.03,95.30 317.06,98.46 319.08,101.65 321.10,104.85 323.11,108.06 325.11,111.29 327.11,114.54 329.09,117.80 331.07,121.08 333.05,124.38 335.01,127.69 336.97,131.01 338.92,134.35 340.87,137.71 342.81,141.08 344.74,144.47 346.66,147.87 348.57,151.29 350.48,154.73 352.38,158.18 354.28,161.65 356.17,165.13 358.05,168.63 359.92,172.14 361.78,175.67 363.64,179.22 365.49,182.78 367.34,186.35 369.18,189.95 371.01,193.55 372.83,197.18 374.65,200.82 376.45,204.47 378.26,208.14 729.35,940.33" stroke="#fff" stroke-width="1.6" stroke-dasharray="11 9" fill="none"/></svg>
+<div id="scaleBar"></div><div id="tip"></div><footer><button onclick="zoom(1.35)">−</button><button onclick="fit()">พอดี</button><button onclick="zoom(.74)">+</button></footer></article>
+<aside>
+<section style="margin:0"><select id="shape" onchange="preset()"><option value="round">โต๊ะกลม</option><option value="rect">โต๊ะเหลี่ยม</option><option value="stage">เวที</option><option value="booth">ซุ้ม</option><option value="other">สี่เหลี่ยมอื่น ๆ</option></select>
+<label id="number">เลขเริ่ม <input id="num" type="number" min="1" value="1"></label>
+<input id="label" maxlength="24" placeholder="ชื่อบนผัง" hidden></section>
+<section><label><span id="wide">เส้นผ่านศูนย์กลาง</span> <input id="w" type="number" step=".1" value="1.5"></label><label id="deep" hidden>ยาว <input id="h" type="number" step=".1" value="1.5"></label> ม.</section>
+<div id="batch">
+<section>จำนวน <input id="qty" type="number" value="20" min="1"><button onclick="$('qty').value=20">20</button><button onclick="$('qty').value=30">30</button></section>
+<section>ต่อแถว <input id="cols" type="number" value="5"> เว้นขอบ <input id="gap" type="number" step=".1" value="1.5"> ม.</section>
+<section><button class="active" onclick="place()">จัดเป็นชุด</button><button id="resize" onclick="place(true)">ปรับชุดล่าสุด</button></section>
+<small>ชุดแรกเริ่มที่ลาน • ชุดถัดไปจัดกลางจอ • ระยะเว้นวัดจากขอบโต๊ะถึงขอบโต๊ะ ตรวจทางเดินก่อนใช้งาน</small>
+</div>
+<section id="edit"><button class="active" onclick="change()">ใช้ค่าที่แก้</button><button onclick="rotate()">หมุน 15°</button><button onclick="removeTable()">ลบ</button></section>
+<section><button id="add" onclick="modeSet('add')">＋ แตะวางทีละชิ้น</button><button onclick="modeSet('move')">ลากย้าย</button></section>
+<small>ผังประมาณจากภาพดาวเทียม · แนวแบ่ง 4 เลนเป็นแนวสมมติ</small><output id="stats"></output>
+<details><summary style="cursor:pointer;padding:10px 0;font-weight:bold">โซน B · ถนนที่ปิดจัดงาน</summary>
+<div id="zoneInfo"></div>
+<div id="controls">
+<label>เลื่อนตามถนน<input type="range" id="loc" max="100"></label>
+<label>ความยาว<input type="range" id="len" min="10" max="830"></label>
+<label>ความกว้าง<input type="range" id="spanRoad" min="5" max="106"></label>
+<label>เลื่อนข้ามเลน<input type="range" id="side" min="-100" max="100"></label>
+</div>
+<small>ขอบเขตสีส้มเป็นพื้นที่รวมโดยประมาณ ปรับแล้วโต๊ะยังอยู่ที่เดิม</small>
+<section><button onclick="commit({...s,z:{...zone(),hide:!zone().hide}})" id="toggleZone"></button><button onclick="commit({...s,z:initialZone})">คืนค่าตัวอย่าง</button></section></details>
+<hr><h3>ระยะและพื้นที่</h3>
+<button onclick="modeSet('measure');fit();pts=[[146.5,538],[283.5,538]];draw()">ดูแนวอ้างอิง 72 ฟุต</button><br><small id="scaleInfo"></small><section><button onclick="modeSet('measure')">วัดระยะ</button><button onclick="modeSet('move');commit({...s,k:referenceScale})">คืนสเกลจากภาพ</button></section>
+<section><button onclick="modeSet('scale')">ตั้งระยะจริง</button><button onclick="modeSet('area')">วาดขอบเขต</button></section>
+<section><button onclick="finish()">ปิดรูป</button><button onclick="commit({...s,p:[]});modeSet('move')">ล้างขอบเขต</button></section>
+<small>พื้นที่คำนวณตามขอบที่วาด รวมสิ่งกีดขวางภายใน ไม่หักทางเดินหรือเก้าอี้</small>
+<hr><section><button onclick="$('file').click()">เปิดไฟล์ผัง</button><button onclick="modeSet('move');fit();print()">พิมพ์ / PDF</button></section>
+<input hidden id="file" type="file" accept=".json">
+<small>บันทึกเป็นไฟล์ JSON เพื่อเปิดต่อบนอุปกรณ์อื่น</small>
+</aside></main>
+<script>
+const referenceScale=137/(72*0.3048)
+
+const $=id=>document.getElementById(id),svg=document.querySelector('svg'),layer=document.createElementNS(svg.namespaceURI,'g')
+svg.append(layer)
+let s={map:2,k:referenceScale,t:[],p:[]},stack=[],mode='move',sel=-1,pts=[],box,drag
+try{s=JSON.parse(localStorage.bungV5)||s}catch{}
+function commit(next){stack.push(s);s=next;try{localStorage.bungV5=JSON.stringify(s)}catch{};draw()}
+function undo(){if(pts.length){pts.pop();draw();return}if(stack.length){let old=stack.pop();commit(old);stack.pop();modeSet('move')}}
+const names={stage:'เวที',booth:'ซุ้ม',other:'พื้นที่'}
+function fixture(){return Object.hasOwn(names,$('shape').value)}
+function fields(){
+ $('number').hidden=fixture()
+ $('label').hidden=!fixture()
+ $('deep').hidden=$('shape').value==='round'
+ $('wide').textContent=$('deep').hidden?'เส้นผ่านศูนย์กลาง':'กว้าง'
+ $('batch').hidden=fixture()||sel>=0
+ $('resize').hidden=!s.last||!s.t.some(t=>t.group===s.last)
+}
+function preset(){
+ const kind=$('shape').value
+ const [w,h]={round:[1.5,1.5],rect:[1.8,.8],stage:[8,4],booth:[3,3],other:[4,2]}[kind]
+ $('w').value=w;$('h').value=h;$('label').value=names[kind]||''
+ if(sel>=0)sel=-1;modeSet(fixture()?'add':'move')
+
+}
+function place(replace=false){
+ const old=replace?s.t.filter(t=>t.group===s.last):[]
+ const rest=s.t.filter(t=>!old.includes(t))
+ const count=+$('qty').value,cols=Math.min(count,+$('cols').value),gap=+$('gap').value
+ if(!Number.isInteger(count)||count<1||count>2000||!Number.isInteger(cols)||cols<1||gap<0||!$('gap').value)return alert('กรอกจำนวน 1–2000 และจำนวนต่อแถวเป็นจำนวนเต็ม ระยะเว้นต้องไม่ติดลบ')
+ const first=old.length?old[0].n:+$('num').value
+ const v=values(-1,first,rest);if(!v)return
+ if(rest.some(t=>!t.kind&&t.n>=first&&t.n<first+count))return alert('ช่วงเลขซ้ำกับโต๊ะที่มีอยู่')
+ const dx=(v.w+gap)*s.k,dy=((v.c?v.w:v.h)+gap)*s.k,rows=Math.ceil(count/cols)
+ const width=cols*dx,height=rows*dy
+ let x=old.length?old[0].x:box[0]+box[2]/2-(cols-1)*dx/2
+ let y=old.length?old[0].y:box[1]+box[3]/2-(rows-1)*dy/2
+ if(!old.length&&!rest.length&&box[2]===659){x=215-(cols-1)*dx/2;y=538-(rows-1)*dy/2}
+ if(old.length&&!confirm('จัดชุดล่าสุดใหม่ '+count+' โต๊ะ ตำแหน่งและขนาดที่แก้แยกไว้ในชุดนี้จะถูกจัดใหม่'))return
+ if(rest.some(t=>t.x>x-dx&&t.x<x+width&&t.y>y-dy&&t.y<y+height)&&!confirm('อาจทับของเดิม ต้องการวางต่อไหม? กดยกเลิกแล้วเลื่อนผังเพื่อเปลี่ยนจุดวางได้'))return
+ const group=Date.now()
+ const items=Array.from({length:count},(_,i)=>({...v,n:first+i,x:x+i%cols*dx,y:y+Math.floor(i/cols)*dy,r:0,group}))
+ commit({...s,t:rest.concat(items),last:group})
+ modeSet('move')
+ box=[x-dx,y-dy,width+dx,height+dy];view()
+}
+function ruler(){
+ const px=svg.getScreenCTM().a*s.k
+ const m=[.1,.2,.5,1,2,5,10,20,50,100].filter(v=>v*px<=105).pop()
+ $('scaleBar').hidden=!m
+ if(m){$('scaleBar').style.width=m*px+'px';$('scaleBar').textContent=m+' ม.'}
+}
+window.addEventListener('resize',ruler)
+function fit(){box=[-12,-35,659,980];view()}
+function view(){svg.setAttribute('viewBox',box.join(' '));ruler()}
+function zoom(f){if(box[2]*f<45||box[2]*f>2400)return;box=box.map((v,i)=>i<2?v+box[i+2]*(1-f)/2:v*f);view()}
+function nextNum(){return Math.max(0,...s.t.filter(t=>!t.kind).map(a=>a.n))+1}
+function modeSet(m){mode=m;sel=-1;pts=[];if(m!='add'||s.t.some(t=>t.n==+$('num').value))$('num').value=nextNum();draw()}
+const initialZone={loc:43,len:186,spanRoad:80,side:0,hide:false}
+function zone(){return s.z||initialZone}
+let preview
+for(const input of document.querySelectorAll('#controls input')){
+ input.oninput=()=>{preview={...zone(),[input.id]:+input.value,hide:false};draw()}
+ input.onchange=()=>{if(preview){const z=preview;preview=null;commit({...s,z})}}
+}
+function roadZone(k){
+ const z=preview||zone(),path=$('road2')
+ for(const input of document.querySelectorAll('#controls input'))input.value=z[input.id]
+ $('toggleZone').textContent=z.hide?'แสดงโซน':'ซ่อนโซน'
+ $('zoneInfo').textContent=z.hide?'ซ่อนขอบเขตอยู่':('ยาว '+(z.len/k).toFixed(1)+' × กว้าง '+(z.spanRoad/k).toFixed(1)+' ม. ≈ '+Math.round(z.len*z.spanRoad/k/k)+' ตร.ม.')
+ if(z.hide)return ''
+ const start=145+(830-z.len)*z.loc/100,offset=(106-z.spanRoad)*z.side/200
+ let left=[],right=[]
+ for(let i=0;i<=80;i++){
+  let d=start+z.len*i/80,p=path.getPointAtLength(d),q=path.getPointAtLength(d+1)
+  let angle=Math.atan2(q.y-p.y,q.x-p.x)
+  const edge=r=>[p.x+Math.sin(angle)*r,p.y-Math.cos(angle)*r]
+  left.push(edge(offset-z.spanRoad/2));right.push(edge(offset+z.spanRoad/2))
+ }
+ return '<polygon id="roadZone" points="'+left.concat(right.reverse()).join(' ')+'" fill="#ffa63255" stroke="#b95212" stroke-width="2"/>'
+}
+function draw(){
+fields();ruler()
+
+let p=mode=='area'?pts:s.p,k=s.k||8
+let area=Math.abs(p.reduce((sum,[x,y],i)=>{let [a,b]=p[(i+1)%p.length];return sum+x*b-y*a},0))/2/k/k
+let total=0,distLabel=mode=='measure'&&pts.length==2?'≈ '+(Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1])/k).toFixed(2)+' ม.':''
+layer.innerHTML=roadZone(k)+(distLabel?'<polyline points="'+pts.join(' ')+'" stroke="#cf5522" stroke-width="2"/>':'')+(p.length?'<polygon points="'+p.join(' ')+'" fill="#20b49626" stroke="#198779" stroke-width="2"/>':'')+
+s.t.map(({x,y,n,w,h,r,c,kind,label},i)=>{
+if(kind)n=String(label||names[kind]).replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))
+let a=w*k/2,b=c?a:h*k/2
+if(!kind)total+=c?Math.PI*w*w/4:w*h
+return '<g data-i="'+i+'" transform="translate('+x+' '+y+') rotate('+r+')"><rect x="'+(-a)+'" y="'+(-b)+'" width="'+2*a+'" height="'+2*b+'" rx="'+(c?a:1)+'" fill="'+(i==sel?'#cb5423':kind==='stage'?'#60458a':kind?'#994a25':'#13685f')+'"/><text text-anchor="middle" dominant-baseline="central" fill="white" font-size="'+Math.min(b,a*2/(String(n).length*.7))+'" transform="rotate('+(-r)+')">'+n+'</text></g>'
+}).join('')+pts.map(([x,y])=>'<circle fill="#e57139" cx="'+x+'" cy="'+y+'" r="3"/>').join('')
+$('stats').innerText=s.t.filter(t=>!t.kind).length+' โต๊ะ · '+s.t.filter(t=>t.kind).length+' สิ่งของ · หน้าโต๊ะ '+total.toFixed(2)+' ตร.ม.\nขอบเขต '+(s.k&&p.length>=3?'≈ '+area.toFixed(2)+' ตร.ม.':'—')
+$('tip').innerText={measure:distLabel|| (pts.length?'แตะจุดปลาย':'แตะสองจุดเพื่อวัดระยะ'),move:'ลากเพื่อย้าย · แตะเพื่อแก้ไข',scale:pts.length?'แตะจุดปลาย':'แตะจุดเริ่มระยะที่ทราบ',area:'แตะตามขอบ แล้วกดปิดรูป',add:fixture()?'แตะผังเพื่อวาง'+names[$('shape').value]:'แตะเพื่อวางโต๊ะเลข '+$('num').value}[mode]
+$('scaleInfo').innerText=(s.k===referenceScale?'ลายวงกลม 72 ฟุต ≈ 21.95 ม.':'ตั้งระยะเอง')+' · ตรวจระยะหน้างานก่อนจัดโต๊ะ'
+$('edit').style.display=sel<0?'none':'flex'
+}
+function values(i,start=+$('num').value,list=s.t){
+let n=start,w=+$('w').value,h=+$('h').value,c=$('shape').value=='round'
+if(fixture()){
+ const kind=$('shape').value
+ if(w<=0||h<=0)return alert('กรอกขนาดเป็นเมตรมากกว่า 0')
+ return {kind,label:$('label').value.trim()||names[kind],w,h,c:false,n:0,group:null}
+}
+if(!Number.isSafeInteger(n)||n<1||list.some((a,j)=>i!=j&&a.n==n)||w<=0||(!c&&h<=0)){alert('ตรวจเลขโต๊ะซ้ำและขนาด ต้องเป็นค่าบวก');return}
+return {n,w,h:c?w:h,c,kind:null,label:''}}
+function update(i,v){commit({...s,t:s.t.map((a,j)=>i==j?{...a,...v}:a)})}
+function change(){let v=values(sel);if(v)update(sel,v)}
+function rotate(){update(sel,{r:s.t[sel].r+15})}
+function removeTable(){commit({...s,t:s.t.filter((a,i)=>i!=sel)});modeSet('move')}
+function finish(){if(mode=='area'&&pts.length>=3){commit({...s,p:pts});modeSet('move')}else alert('เลือกวาดขอบเขตและแตะอย่างน้อย 3 จุด')}
+function point(e){let {x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [x,y]}
+svg.onpointerdown=e=>{
+if(drag)return
+let i=mode=='move'?Number(e.target.closest('[data-i]')?.dataset.i):-1
+svg.setPointerCapture(e.pointerId)
+drag={id:e.pointerId,i,x:e.clientX,y:e.clientY,b:box.slice(),a:svg.getScreenCTM().a}}
+svg.onpointermove=e=>{
+let d=drag;if(!d||d.id!=e.pointerId)return
+let dx=e.clientX-d.x,dy=e.clientY-d.y
+if(!d.moved&&Math.hypot(dx,dy)<4)return
+d.moved=true
+if(d.i>=0){let t=s.t[d.i];d.pos={x:t.x+dx/d.a,y:t.y+dy/d.a};layer.querySelector('[data-i="'+d.i+'"]').setAttribute('transform','translate('+d.pos.x+' '+d.pos.y+') rotate('+t.r+')')}
+else{box[0]=d.b[0]-dx/d.a;box[1]=d.b[1]-dy/d.a;view()}}
+svg.onpointercancel=()=>{drag=null;draw()}
+svg.onpointerup=e=>{
+if(!drag||drag.id!=e.pointerId)return
+let {i,pos,moved}=drag;drag=null
+let [x,y]=point(e)
+if(i>=0){sel=i;if(pos)update(i,pos);let t=s.t[i];$('num').value=t.n;$('w').value=t.w;$('h').value=t.h;$('shape').value=t.kind||(t.c?'round':'rect');$('label').value=t.label||''}
+else if(moved)return
+else if(mode=='add'){let v=values(-1);if(v){commit({...s,t:[...s.t,{...v,x,y,r:0}]});if(v.kind){modeSet('move');return}$('num').value=v.n+1;while(s.t.some(t=>t.n==+$('num').value))$('num').stepUp()}}
+else if(mode=='measure'){if(pts.length===2)pts=[];pts.push([x,y])}
+else if(mode=='area')pts.push([x,y])
+else if(mode=='scale'){if(!pts.length)pts.push([x,y]);else{let dist=Math.hypot(x-pts[0][0],y-pts[0][1]),m=+prompt('ระยะจริงระหว่างสองจุด (เมตร)');if(m>0&&dist>0&&isFinite(m))commit({...s,k:dist/m});modeSet('move')}}
+else modeSet('move')
+draw()}
+$('num').oninput=draw
+function saveFile(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.download='shrine-plan.json';a.click()}
+$('file').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(v.z && (![v.z.loc,v.z.len,v.z.spanRoad,v.z.side].every(Number.isFinite)||v.z.len<10||v.z.len>830||v.z.spanRoad<5||v.z.spanRoad>106||v.z.loc<0||v.z.loc>100||Math.abs(v.z.side)>100))throw Error();if(v.map!==2||!Number.isFinite(v.k)||v.k<0||!v.p.every(p=>Array.isArray(p)&&p.length==2&&p.every(Number.isFinite))||!v.t.every(t=>[t.x,t.y,t.n,t.w,t.h,t.r].every(Number.isFinite)&&typeof t.c=='boolean'&&(!t.kind||Object.hasOwn(names,t.kind))))throw Error();commit({...v,k:v.k===6.1||Math.abs(v.k-Math.hypot(82,172)/29.8704)<1e-8?referenceScale:(v.k||referenceScale)});modeSet('move');fit()}catch{alert('กรุณาใช้ไฟล์ผังบึงแก่นนครรุ่น 2')}e.target.value=''}
+modeSet("move");fit();draw()
+</script></html>
