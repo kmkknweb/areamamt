@@ -15,7 +15,7 @@ aside input[type=number]{width:76px}#chairs{width:auto;min-height:18px;accent-co
 @media(max-width:1000px){aside{grid-template-columns:1fr 1fr}.panel:last-child{grid-column:1/-1}}
 @media(max-width:720px){article{height:46dvh;position:sticky;top:0;z-index:2;background-color:#edf4f2}aside{display:block;padding:6px}.panel{margin-bottom:8px;padding:10px}aside input{font-size:16px}#tip{font-size:12px}}
 }
-@media print{#notice{display:none}}#tools{background:#fff;padding:6px 2%;margin:0;border-bottom:1px solid #d5e4df}#groupTools{display:flex;gap:5px;flex-wrap:wrap}#removeMany{color:#9f3321}#tools button{font-size:14px;min-height:34px;padding:5px 9px}#auto{background:#e6f5ee;padding:10px;border-radius:10px}#edges input{width:66px}#quick button{color:#085d52;background:#edf6f3}#quick button:hover{background:#cfebe4}@media print{#tools{display:none}}</style>
+@media print{#notice{display:none}}#tools{background:#fff;padding:6px 2%;margin:0;border-bottom:1px solid #d5e4df}#groupTools{display:flex;gap:5px;flex-wrap:wrap}#removeMany{color:#9f3321}#tools button{font-size:14px;min-height:34px;padding:5px 9px}#auto{background:#e6f5ee;padding:10px;border-radius:10px}#edges input{width:66px}#quick button{color:#085d52;background:#edf6f3}#quick button:hover{background:#cfebe4}@media print{#turn,.guide{display:none}#tools{display:none}}</style>
 <header><b>ลานหน้าศาลเจ้า · บึงแก่นนคร</b><button onclick="undo()">↶ ย้อนกลับ</button><button onclick="saveFile()">บันทึก</button></header>
 <main><article>
 <svg xmlns="http://www.w3.org/2000/svg" width="635" height="900" viewBox="0 0 635 900">
@@ -36,18 +36,18 @@ aside input[type=number]{width:76px}#chairs{width:auto;min-height:18px;accent-co
 <section style="margin:0"><select id="shape" onchange="preset()"><option value="round">โต๊ะกลม</option><option value="rect">โต๊ะเหลี่ยม</option><option value="stage">เวที</option><option value="booth">ซุ้ม</option><option value="tent">เต็นท์</option><option value="poly5">5 เหลี่ยม</option><option value="poly6">6 เหลี่ยม</option><option value="other">สี่เหลี่ยมอื่น ๆ</option></select>
 <label id="number">เลขเริ่ม <input id="num" type="number" min="1" value="1"></label>
 <input id="label" maxlength="24" placeholder="ชื่อบนผัง" hidden></section>
-<section id="edges"></section><small id="edgeHelp">ด้านละกี่เมตร เริ่มด้านบนแล้ววนตามเข็มนาฬิกา</small><section id="dimensions"><label><span id="wide">เส้นผ่านศูนย์กลาง</span> <input id="w" type="number" step=".1" value="1.5"></label><label id="deep" hidden>ยาว <input id="h" type="number" step=".1" value="1.5"></label> ม.</section>
+<small id="stageHint">ลูกศรสีส้มชี้ไปทางผู้ชม • ลาก ↻ เพื่อหมุนเวที • กันพื้นที่ 10 ม. รอบเวที รวมระยะเผื่อโต๊ะเพิ่มต่างหาก</small><section id="edges"></section><small id="edgeHelp">ด้านละกี่เมตร เริ่มด้านบนแล้ววนตามเข็มนาฬิกา</small><section id="dimensions"><label><span id="wide">เส้นผ่านศูนย์กลาง</span> <input id="w" type="number" step=".1" value="1.5"></label><label id="deep" hidden>ยาว <input id="h" type="number" step=".1" value="1.5"></label> ม.</section>
 <div id="seatPanel">
 <section><label><input type="checkbox" id="chairs" checked> มีเก้าอี้</label><label>จำนวน <input type="number" id="seats" min="1" value="10"> ตัว/โต๊ะ</label></section>
 <section>ขอบโต๊ะห่างกันอย่างน้อย <input id="gap" type="number" min="0" step=".1" value="2"> ม.</section>
 <small id="estimate"></small></div>
 <div id="batch">
 <section><label>จำนวนโต๊ะ <input inputmode="numeric" id="qty" type="number" value="10" min="1"></label><label> ต่อแถว <input id="cols" type="number" min="1" value="5"></label></section>
-<div id="auto"><b>จัดโต๊ะอัตโนมัติ</b><section><select id="target" onchange="draw()"><option value="A">A · ลานหน้าเวที</option><option value="B">B · ถนน</option><option value="draw">ขอบเขตที่วาดเอง</option></select><button class="active" onclick="autoPlace()">จัดตามโซน</button></section><small>เพิ่มตามจำนวนด้านบนโดยจัดแถวให้เอง หลบวัตถุที่วางไว้ ขอบลาน A เป็นค่าประมาณ ต้องตรวจทางเดินเอง</small></div>
+<div id="auto"><b>จัดโต๊ะอัตโนมัติ</b><section><label><input style="width:auto;min-height:0" id="strictStage" type="checkbox"> จำกัดแถวให้อยู่ในความกว้างหน้าเวที</label></section><section><select id="target" onchange="draw()"><option value="A">A · ลานหน้าเวที</option><option value="B">B · ถนน</option><option value="draw">ขอบเขตที่วาดเอง</option></select><button class="active" onclick="autoPlace()">จัดตามโซน</button></section><small>เพิ่มตามจำนวนด้านบนโดยจัดแถวให้เอง หลบวัตถุที่วางไว้ ขอบลาน A เป็นค่าประมาณ ต้องตรวจทางเดินเอง</small></div>
 <section><button class="active" onclick="place()">จัดเป็นชุด</button><button id="resize" onclick="place(true)">ปรับชุดล่าสุด</button></section>
 <small>ชุดแรกเริ่มที่ลาน • ชุดถัดไปจัดกลางจอ • หากระยะต่างกันใช้ค่ามากกว่า ตรวจทางเดินและแนวพื้นที่จริงก่อนจัดงาน</small>
 </div>
-<section id="edit"><button class="active" onclick="change()">ใช้ค่าที่แก้</button><button onclick="rotate()">หมุน 15°</button><button onclick="removeTable()">ลบ</button></section>
+<section id="edit"><button class="active" onclick="change()">ใช้ค่าที่แก้</button><small id="angleHint"></small><button onclick="removeTable()">ลบ</button></section>
 <section><button id="add" onclick="modeSet('add')">＋ แตะวางทีละชิ้น</button><button onclick="modeSet('move')">ลากย้าย</button></section>
 </div><div class="panel"><h3>สรุปผัง</h3><small>ผังประมาณจากภาพดาวเทียม · แนวแบ่ง 4 เลนเป็นแนวสมมติ</small><output id="stats"></output>
 <details><summary style="cursor:pointer;padding:10px 0;font-weight:bold">โซน B · ถนนที่ปิดจัดงาน</summary>
@@ -176,6 +176,70 @@ function inside(x,y,poly,r){
  }
  return odd
 }
+// Local +Y points from the stage lip toward the audience.
+function stageOK(table,stage,strict){
+ const [ux,uy]=stage.axes[0],x=table.x-stage.x,y=table.y-stage.y
+ const [tx,ty]=table.axes[0]
+ const a=Math.abs(ux*tx+uy*ty),b=Math.abs(ux*ty-uy*tx)
+ const depth=table.c?table.w:b*table.w+a*table.h
+ const half=table.c?table.w:a*table.w+b*table.h
+ const margin=Math.max(table.gap/2,table.seats ? .55 : 0)
+ if(-uy*x+ux*y<stage.h+depth+margin-1e-7)return false
+ if(strict&&Math.abs(ux*x+uy*y)+half+margin>stage.w+1e-7)return false
+ return distance(table,stage)>=10+margin-1e-7
+}
+function stageGuide(t,k){
+ const a=t.w*k/2,b=t.h*k/2,d=10*k
+ return '<g class="guide" pointer-events="none" transform="translate('+t.x+' '+t.y+') rotate('+t.r+')"><rect x="'+(-a-d)+'" y="'+(-b-d)+'" width="'+2*(a+d)+'" height="'+2*(b+d)+'" rx="'+d+'" fill="#dc471313" stroke="#bf4b2b" stroke-width="1.2" stroke-dasharray="5 3"/><path d="M-1400 '+b+'H1400" stroke="#b74722" stroke-dasharray="6 4"/><text text-anchor="middle" y="'+(b+d-5)+'" font-size="8" fill="#9e371e">เว้น 10 ม.</text></g>'
+}
+function front(t,k){
+ if(t.kind!=='stage')return ''
+ const a=t.w*k/2,b=t.h*k/2
+ return '<path d="M'+(-a)+' '+b+'H'+a+' M-4 '+(b+2)+'h8l-4 6Z" fill="#ffba49" stroke="#b85414" stroke-width="1.5"/>'
+}
+function handle(){
+ $('turn')?.remove()
+ const t=s.t[sel]
+ if(!t||t.c||mode!=='move')return
+ const u=1/svg.getScreenCTM().a,b=t.h*s.k/2
+ layer.insertAdjacentHTML('beforeend','<g id="turn" transform="translate('+t.x+' '+t.y+') rotate('+t.r+')"><path d="M0 '+(-b)+'v'+(-34*u)+'" stroke="#153c77" stroke-width="'+(2*u)+'"/><g transform="translate(0 '+(-b-34*u)+') scale('+u+')" style="cursor:grab"><circle r="20" fill="transparent"/><circle r="14" fill="#184fa6" stroke="white" stroke-width="2"/><text y="6" text-anchor="middle" font-size="20" fill="white">↻</text></g></g>')
+}
+function turnDrag(d,e){
+ const t=s.t[d.i],[x,y]=point(e)
+ d.angle=(Math.round(Math.atan2(x-t.x,t.y-y)*180/Math.PI)+360)%360
+ const tr='translate('+t.x+' '+t.y+') rotate('+d.angle+')'
+ layer.querySelector('[data-i="'+d.i+'"]').setAttribute('transform',tr)
+ $('turn').setAttribute('transform',tr)
+ $('tip').textContent='หมุน '+d.angle+'°'
+ if(t.kind==='stage')layer.querySelectorAll('.guide')[s.t.slice(0,d.i).filter(v=>v.kind==='stage').length].setAttribute('transform',tr)
+}
+// Fit complete, aligned rectangular blocks. Only the last row may be short.
+function roadRows(rows,count,cols){
+ let best=[],width=0,missing=Infinity
+ for(let n=Math.min(cols,count);n>0;n--){
+  for(const start of rows.keys()){
+   const run=rows[start]
+   for(const col of run.keys()){
+    if(run.size<n||!run.has(col+n-1))continue
+    const items=[]
+    for(let i=start;i<rows.length&&items.length<count;i++){
+     const take=Math.min(n,count-items.length)
+     let j=0
+     while(j<take&&rows[i].has(col+j))j++
+     if(j<take)break
+     for(let m=0;m<take;m++)items.push(rows[i].get(col+m))
+    }
+    const short=(n-items.length%n)%n
+    if(items.length>best.length||items.length===best.length&&(short<missing||short===missing&&n>width)){
+     best=items;width=n;missing=short
+    }
+    if(items.length===count&&!short)return {items,width,missing}
+   }
+  }
+ }
+ return {items:best,width,missing}
+}
+
 function autoPlace(){
  const count=+$('qty').value,kind=$('target').value
  if(!Number.isInteger(count)||count<1||count>2000)return warn('กรอกจำนวน 1–2000 โต๊ะ')
@@ -185,31 +249,40 @@ function autoPlace(){
  if(poly.length<3)return warn('วาดขอบเขตแล้วกดปิดรูปก่อน')
  const k=s.k,rad=((v.c?v.w:Math.hypot(v.w,v.h))+v.gap)*k/2
  const fixed=s.t.map(t=>({...geom(t,k),kind:t.kind}))
- const angle=kind==='B'?Math.atan2(-351,732):0
+ const stage=s.t.find(t=>t.kind==='stage')
+ const angle=kind==='B'?Math.atan2(poly[80][1]-poly[0][1],poly[80][0]-poly[0][0])-Math.PI/2:(stage?.r||0)*Math.PI/180
  const cos=Math.cos(angle),sin=Math.sin(angle)
  const xs=poly.map(([x,y])=>x*cos+y*sin),ys=poly.map(([x,y])=>y*cos-x*sin)
  const l=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys)
  const dx=(v.w+v.gap)*k,dy=(v.h+v.gap)*k
  if(!(dx>0&&dy>0)||(right-l)/dx>30000||(bottom-top)/dy>30000||(right-l)*(bottom-top)/(dx*dy)>30000)return warn('ตรวจขนาดโต๊ะหรือมาตราส่วนก่อนจัด')
- let best=[]
+ let best=[],rowWidth=0,missing=Infinity
  const base=geom({...v,x:0,y:0,r:angle*180/Math.PI},k)
  const group=Date.now()
- for(const stagger of (v.c?[true,false]:[false])){
+ for(const stagger of (v.c&&kind!=='B'?[true,false]:[false])){
   const step=dy*(stagger?Math.sqrt(.75):1)
   for(const off of [0,.25,.5,.75])for(const shift of [0,.5]){
-   const items=[]
+   const items=[],rows=[]
    let row=0
    for(let b=top+rad+shift*step;b<=bottom-rad+.001;b+=step,row++){
+    rows.push(new Map())
     const start=l+rad+((off+(stagger && row%2 ? .5 : 0))%1)*dx
     for(let a=start;a<=right-rad+.001;a+=dx){
      const x=a*cos-b*sin,y=a*sin+b*cos
      if(!inside(x,y,poly,rad))continue
      const g={...base,x:x/k,y:y/k}
-     if(fixed.some(o=>distance(g,o)<(o.kind?v.gap/2:Math.max(o.gap,v.gap))-1e-7))continue
-     items.push({...v,x,y,r:angle*180/Math.PI,group,zone:kind})
+     if(fixed.some(o=>o.kind==='stage'?!stageOK(g,o,$('strictStage').checked):distance(g,o)<(o.kind?v.gap/2:Math.max(o.gap,v.gap))-1e-7))continue
+     const item={...v,x,y,r:angle*180/Math.PI,group,zone:kind}
+     items.push(item)
+     rows[row].set(Math.round((a-start)/dx),item)
     }
    }
-   if(items.length>best.length)best=items
+   if(kind==='B'){
+    const plan=roadRows(rows,count,Math.min(40,Math.floor((right-l)/dx)+1))
+    if(plan.items.length>best.length||plan.items.length===best.length&&(plan.missing<missing||plan.missing===missing&&plan.width>rowWidth)){
+     best=plan.items;rowWidth=plan.width;missing=plan.missing
+    }
+   }else if(items.length>best.length)best=items
   }
  }
  const used=new Set(s.t.map(t=>t.n))
@@ -221,8 +294,8 @@ function autoPlace(){
  const items=best.filter(t=>chosen.has(t))
  for(const t of items){while(used.has(n))n++;t.n=n++}
  const message='ขอ '+count+' โต๊ะ • แบบที่จัดได้ '+items.length+' โต๊ะ ('+items.length*v.seats+' ที่นั่ง)'
- if(!items.length)return warn(message+' ลองขยายโซน')
- if(!confirm(message+'\nเพิ่มตามจำนวนนี้หรือไม่? ตรวจทางเดินและขอบเขตจริงก่อนใช้งาน'))return
+ if(!items.length)return warn(message+' ตรวจทิศเวทีหรือขยายโซน')
+ if(!confirm(message+(rowWidth?' • แถวละ '+rowWidth+' โต๊ะ'+(missing?' แถวสุดท้าย '+(rowWidth-missing)+' โต๊ะ':''):'')+'\nเพิ่มตามจำนวนนี้หรือไม่? ตรวจทางเดินและขอบเขตจริงก่อนใช้งาน'))return
  commit({...s,t:s.t.concat(items),last:group})
  modeSet('multi');pickAll(true)
  const X=poly.map(p=>p[0]),Y=poly.map(p=>p[1])
@@ -238,7 +311,7 @@ function estimate(){
 }
 $('seatPanel').oninput=estimate
 $('w').oninput=$('h').oninput=estimate
-function fields(){multiUI();$('edgeHelp').hidden=$('edges').hidden
+function fields(){multiUI();$('stageHint').hidden=$('shape').value!=='stage';$('edgeHelp').hidden=$('edges').hidden
  $('seatPanel').hidden=fixture()
  estimate()
  $('number').hidden=fixture()
@@ -263,7 +336,7 @@ function warn(msg){
 // Geometry in metres. Each rectangle uses two orthogonal local axes.
 function geom(t,k){
  const a=t.r*Math.PI/180,u=Math.cos(a),v=Math.sin(a)
- return {x:t.x/k,y:t.y/k,w:t.w/2,h:t.c?t.w/2:t.h/2,c:t.c,axes:[[u,v],[-v,u]],gap:t.gap??2,n:t.n}
+ return {seats:t.seats,x:t.x/k,y:t.y/k,w:t.w/2,h:t.c?t.w/2:t.h/2,c:t.c,axes:[[u,v],[-v,u]],gap:t.gap??2,n:t.n}
 }
 function distance(a,b){
  const dx=b.x-a.x,dy=b.y-a.y
@@ -286,6 +359,13 @@ function distance(a,b){
  return best
 }
 function allowed(items,rest,k=s.k){
+ const stages=rest.filter(t=>t.kind==='stage').map(t=>geom(t,k))
+ for(const t of items){
+  if(t.kind==='stage'&&rest.some(o=>!o.kind&&!stageOK(geom(o,k),geom(t,k),false))||
+     !t.kind&&stages.some(o=>!stageOK(geom(t,k),o,false))){
+   warn('โต๊ะต้องอยู่ฝั่งหน้าเวทีและเว้นรอบเวที 10 ม.');return false
+  }
+ }
  const fixed=rest.filter(t=>!t.kind).map(t=>geom(t,k))
  for(const t of items){
   if(t.kind)continue
@@ -346,9 +426,9 @@ function ruler(){
  $('scaleBar').hidden=!m
  if(m){$('scaleBar').style.width=m*px+'px';$('scaleBar').textContent=m+' ม.'}
 }
-window.addEventListener('resize',ruler)
+window.addEventListener('resize',()=>{ruler();handle()})
 function fit(){box=[-12,-35,659,980];view()}
-function view(){svg.setAttribute('viewBox',box.join(' '));ruler()}
+function view(){svg.setAttribute('viewBox',box.join(' '));ruler();handle()}
 function zoom(f){if(box[2]*f<45||box[2]*f>2400)return;box=box.map((v,i)=>i<2?v+box[i+2]*(1-f)/2:v*f);view()}
 function nextNum(){return Math.max(0,...s.t.filter(t=>!t.kind).map(a=>a.n))+1}
 function modeSet(m){drag=null;picked.clear();mode=m;sel=-1;pts=[];if(m!='add'||s.t.some(t=>t.n==+$('num').value))$('num').value=nextNum();draw()}
@@ -381,16 +461,18 @@ fields();ruler()
 let p=mode=='area'?pts:s.p,k=s.k||8
 let area=Math.abs(p.reduce((sum,[x,y],i)=>{let [a,b]=p[(i+1)%p.length];return sum+x*b-y*a},0))/2/k/k
 let total=0,distLabel=mode=='measure'&&pts.length==2?'≈ '+(Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1])/k).toFixed(2)+' ม.':''
-layer.innerHTML=roadZone(k)+($('target').value==='A'&&!fixture()?'<polygon points="'+plaza.join(' ')+'" fill="#0989760a" stroke="#398679" stroke-width="1.4" stroke-dasharray="6 4"/>':'')+(distLabel?'<polyline points="'+pts.join(' ')+'" stroke="#cf5522" stroke-width="2"/>':'')+(p.length?'<polygon points="'+p.join(' ')+'" fill="#20b49626" stroke="#198779" stroke-width="2"/>':'')+
+layer.innerHTML=roadZone(k)+s.t.filter(t=>t.kind==='stage').map(t=>stageGuide(t,k)).join('')+($('target').value==='A'&&!fixture()?'<polygon points="'+plaza.join(' ')+'" fill="#0989760a" stroke="#398679" stroke-width="1.4" stroke-dasharray="6 4"/>':'')+(distLabel?'<polyline points="'+pts.join(' ')+'" stroke="#cf5522" stroke-width="2"/>':'')+(p.length?'<polygon points="'+p.join(' ')+'" fill="#20b49626" stroke="#198779" stroke-width="2"/>':'')+
 s.t.map(({x,y,n,w,h,r,c,kind,label},i)=>{
 if(kind)n=String(label||names[kind]).replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))
 let a=w*k/2,b=c?a:h*k/2
 if(!kind)total+=c?Math.PI*w*w/4:w*h
-return '<g data-i="'+i+'" transform="translate('+x+' '+y+') rotate('+r+')">'+seating(s.t[i],k)+(s.t[i].vertices?'<polygon points="'+s.t[i].vertices.map(([u,v])=>[u*k,v*k]).join(' ')+'" fill="'+(picked.has(i)||i===sel?'#cb5423':'#4358a1')+'"/>':'<rect x="'+(-a)+'" y="'+(-b)+'" width="'+2*a+'" height="'+2*b+'" rx="'+(c?a:1)+'" fill="'+(picked.has(i)||i==sel?'#cb5423':kind==='stage'?'#60458a':kind?'#994a25':'#13685f')+'"/>')+'<text text-anchor="middle" dominant-baseline="central" fill="white" font-size="'+Math.min(b,a*2/(String(n).length*.7))+'" transform="rotate('+(-r)+')">'+n+'</text></g>'
+return '<g data-i="'+i+'" transform="translate('+x+' '+y+') rotate('+r+')">'+seating(s.t[i],k)+(s.t[i].vertices?'<polygon points="'+s.t[i].vertices.map(([u,v])=>[u*k,v*k]).join(' ')+'" fill="'+(picked.has(i)||i===sel?'#cb5423':'#4358a1')+'"/>':'<rect x="'+(-a)+'" y="'+(-b)+'" width="'+2*a+'" height="'+2*b+'" rx="'+(c?a:1)+'" fill="'+(picked.has(i)||i==sel?'#cb5423':kind==='stage'?'#60458a':kind?'#994a25':'#13685f')+'"/>')+'<text text-anchor="middle" dominant-baseline="central" fill="white" font-size="'+Math.min(b,a*2/(String(n).length*.7))+'" transform="rotate('+(-r)+')">'+n+'</text>'+front(s.t[i],k)+'</g>'
 }).join('')+pts.map(([x,y])=>'<circle fill="#e57139" cx="'+x+'" cy="'+y+'" r="3"/>').join('')
+handle()
 $('stats').innerText=s.t.filter(t=>!t.kind).length+' โต๊ะ · '+s.t.reduce((a,t)=>a+(t.seats||0),0)+' ที่นั่ง · '+s.t.filter(t=>t.kind).length+' สิ่งของ · หน้าโต๊ะ '+total.toFixed(2)+' ตร.ม.\nรวมช่องจัดแถว ≈ '+s.t.reduce((a,t)=>t.kind?a:a+(t.w+(t.gap??2))*((t.c?t.w:t.h)+(t.gap??2)),0).toFixed(1)+' ตร.ม.\nขอบเขต '+(s.k&&p.length>=3?'≈ '+area.toFixed(2)+' ตร.ม.':'—')
-$('tip').innerText={multi:'เลือก '+picked.size+' ชิ้น · แตะหรือลากกรอบ แล้วลากกลุ่ม',measure:distLabel|| (pts.length?'แตะจุดปลาย':'แตะสองจุดเพื่อวัดระยะ'),move:'ลากเพื่อย้าย · แตะเพื่อแก้ไข',scale:pts.length?'แตะจุดปลาย':'แตะจุดเริ่มระยะที่ทราบ',area:'แตะตามขอบ แล้วกดปิดรูป',add:fixture()?'แตะผังเพื่อวาง'+names[$('shape').value]:'แตะเพื่อวางโต๊ะเลข '+$('num').value}[mode]
+$('tip').innerText={multi:'เลือก '+picked.size+' ชิ้น · แตะหรือลากกรอบ แล้วลากกลุ่ม',measure:distLabel|| (pts.length?'แตะจุดปลาย':'แตะสองจุดเพื่อวัดระยะ'),move:sel>=0&&!s.t[sel]?.c?'ลาก ↻ เพื่อหมุน · ลากตัววัตถุเพื่อย้าย':'ลากเพื่อย้าย · แตะเพื่อแก้ไข',scale:pts.length?'แตะจุดปลาย':'แตะจุดเริ่มระยะที่ทราบ',area:'แตะตามขอบ แล้วกดปิดรูป',add:fixture()?'แตะผังเพื่อวาง'+names[$('shape').value]:'แตะเพื่อวางโต๊ะเลข '+$('num').value}[mode]
 $('scaleInfo').innerText=(s.k===referenceScale?'ลายวงกลม 72 ฟุต ≈ 21.95 ม.':'ตั้งระยะเอง')+' · ตรวจระยะหน้างานก่อนจัดโต๊ะ'
+$('angleHint').textContent=s.t[sel]&&!s.t[sel].c?'ลาก ↻ เพื่อหมุน '+Math.round(s.t[sel].r)+'°':''
 $('edit').style.display=sel<0?'none':'flex'
 }
 function values(i,start=+$('num').value,list=s.t){
@@ -416,32 +498,44 @@ function update(i,v){
  const changed=['x','y','w','h','r','c','kind'].some(key=>old[key]!=item[key])||(old.gap??2)!==(item.gap??2)
  if(changed&&!allowed([item],s.t.filter((_,j)=>i!==j))){draw();return}commit({...s,t:s.t.map((a,j)=>i==j?{...a,...v}:a)})}
 function change(){let v=values(sel);if(v)update(sel,v)}
-function rotate(){update(sel,{r:s.t[sel].r+15})}
+
 function removeTable(){if(!confirm('ลบรายการนี้หรือไม่?'))return;commit({...s,t:s.t.filter((a,i)=>i!=sel)});modeSet('move')}
 function finish(){if(mode=='area'&&pts.length>=3){commit({...s,p:pts});modeSet('move')}else alert('เลือกวาดขอบเขตและแตะอย่างน้อย 3 จุด')}
 function point(e){let {x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [x,y]}
 svg.onpointerdown=e=>{
 if(drag)return
 let i=mode=='move'||mode=='multi'?Number(e.target.closest('[data-i]')?.dataset.i??-1):-1
+if(e.target.closest('#turn')){
+ svg.setPointerCapture(e.pointerId);drag={id:e.pointerId,i:sel,turn:true};return
+}
 svg.setPointerCapture(e.pointerId)
 drag={origin:point(e),id:e.pointerId,i,x:e.clientX,y:e.clientY,b:box.slice(),a:svg.getScreenCTM().a}}
 svg.onpointermove=e=>{
 let d=drag;if(!d||d.id!=e.pointerId)return
+if(d.turn)return turnDrag(d,e)
 let dx=e.clientX-d.x,dy=e.clientY-d.y
 if(!d.moved&&Math.hypot(dx,dy)<4)return
 d.moved=true
 if(mode==="multi")return dragMany(d,dx,dy)
-if(d.i>=0){let t=s.t[d.i];d.pos={x:t.x+dx/d.a,y:t.y+dy/d.a};layer.querySelector('[data-i="'+d.i+'"]').setAttribute('transform','translate('+d.pos.x+' '+d.pos.y+') rotate('+t.r+')')}
+if(d.i>=0){
+ const t=s.t[d.i]
+ d.pos={x:t.x+dx/d.a,y:t.y+dy/d.a}
+ const tr='translate('+d.pos.x+' '+d.pos.y+') rotate('+t.r+')'
+ layer.querySelector('[data-i="'+d.i+'"]').setAttribute('transform',tr)
+ if(sel===d.i)$('turn')?.setAttribute('transform',tr)
+ if(t.kind==='stage')layer.querySelectorAll('.guide')[s.t.slice(0,d.i).filter(v=>v.kind==='stage').length].setAttribute('transform',tr)
+}
 else{box[0]=d.b[0]-dx/d.a;box[1]=d.b[1]-dy/d.a;view()}}
 svg.onpointercancel=()=>{drag=null;draw()}
 svg.onpointerup=e=>{
 if(!drag||drag.id!=e.pointerId)return
+if(drag.turn){const d=drag;drag=null;if(d.angle!=null)update(d.i,{r:d.angle});else draw();return}
 if(mode==="multi"){let d=drag;drag=null;return endMany(d)}
 let {i,pos,moved}=drag;drag=null
 let [x,y]=point(e)
 if(i>=0){sel=i;if(pos)update(i,pos);let t=s.t[i];if(!t.kind){$('chairs').checked=!!t.seats;$('seats').value=t.seats||10;$('gap').value=t.gap??2}$('num').value=t.n;$('w').value=t.w;$('h').value=t.h;$('shape').value=t.kind||(t.c?'round':'rect');$('label').value=t.label||'';sideFields(t.sides)}
 else if(moved)return
-else if(mode=='add'){let v=values(-1);if(v){if(!allowed([{...v,x,y,r:0}],s.t))return;commit({...s,t:[...s.t,{...v,x,y,r:0}]});if(v.kind){modeSet('move');return}$('num').value=v.n+1;while(s.t.some(t=>t.n==+$('num').value))$('num').stepUp()}}
+else if(mode=='add'){let v=values(-1);if(v){if(!allowed([{...v,x,y,r:0}],s.t))return;commit({...s,t:[...s.t,{...v,x,y,r:0}]});if(v.kind){modeSet('move');sel=s.t.length-1;draw();return}$('num').value=v.n+1;while(s.t.some(t=>t.n==+$('num').value))$('num').stepUp()}}
 else if(mode=='measure'){if(pts.length===2)pts=[];pts.push([x,y])}
 else if(mode=='area')pts.push([x,y])
 else if(mode=='scale'){if(!pts.length)pts.push([x,y]);else{let dist=Math.hypot(x-pts[0][0],y-pts[0][1]),m=+prompt('ระยะจริงระหว่างสองจุด (เมตร)');if(m>0&&dist>0&&isFinite(m)&&s.t.every((t,i)=>allowed([t],s.t.slice(0,i),dist/m)))commit({...s,k:dist/m});modeSet('move')}}
