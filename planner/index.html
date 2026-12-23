@@ -188,16 +188,19 @@ function inside(x,y,poly,r){
  return odd
 }
 // Local +Y points from the stage lip toward the audience.
-function stageOK(table,stage,strict){
+function stageBlock(table,stage,strict){
  const [ux,uy]=stage.axes[0],x=table.x-stage.x,y=table.y-stage.y
  const [tx,ty]=table.axes[0]
  const a=Math.abs(ux*tx+uy*ty),b=Math.abs(ux*ty-uy*tx)
  const depth=table.c?table.w:b*table.w+a*table.h
  const half=table.c?table.w:a*table.w+b*table.h
  const margin=Math.max(table.gap/2,table.seats ? .55 : 0)
- if(-uy*x+ux*y<stage.h+depth+margin-1e-7)return false
- if(strict&&Math.abs(ux*x+uy*y)+half+margin>stage.w+1e-7)return false
- return distance(table,stage)>=10+margin-1e-7
+ if(-uy*x+ux*y<stage.h+depth+margin-1e-7)return 'back'
+ if(strict&&Math.abs(ux*x+uy*y)+half+margin>stage.w+1e-7)return 'width'
+ return distance(table,stage)<10+margin-1e-7?'buffer':''
+}
+function stageOK(table,stage,strict){
+ return !stageBlock(table,stage,strict)
 }
 function stageGuide(t,k){
  const a=t.w*k/2,b=t.h*k/2,d=10*k
@@ -260,9 +263,14 @@ function autoPlace(){
  const poly=kind==='A'?plaza:kind==='B'?Array.from($('roadZone').points,p=>[p.x,p.y]):s.p
  if(poly.length<3)return warn('วาดขอบเขตแล้วกดปิดรูปก่อน')
  const k=s.k,rad=((v.c?v.w:Math.hypot(v.w,v.h))+v.gap)*k/2
- const fixed=s.t.map(t=>({...geom(t,k),kind:t.kind}))
- const stage=s.t.find(t=>t.kind==='stage')
- const angle=kind==='B'?Math.atan2(poly[80][1]-poly[0][1],poly[80][0]-poly[0][0])-Math.PI/2:(stage?.r||0)*Math.PI/180
+ const stages=s.t.filter(t=>t.kind==='stage')
+ const strict=$('strictStage').checked
+ const group=Date.now()
+ function solve(objects,extraAngle=0){
+ const rejected={back:0,width:0,buffer:0,object:0,table:0}
+ const fixed=objects.map(t=>({...geom(t,k),kind:t.kind}))
+ const stage=objects.find(t=>t.kind==='stage')
+ const angle=kind==='B'?Math.atan2(poly[80][1]-poly[0][1],poly[80][0]-poly[0][0])-Math.PI/2:((stage?.r||0)+extraAngle)*Math.PI/180
  const cos=Math.cos(angle),sin=Math.sin(angle)
  const xs=poly.map(([x,y])=>x*cos+y*sin),ys=poly.map(([x,y])=>y*cos-x*sin)
  const l=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys)
@@ -270,7 +278,6 @@ function autoPlace(){
  if(!(dx>0&&dy>0)||(right-l)/dx>30000||(bottom-top)/dy>30000||(right-l)*(bottom-top)/(dx*dy)>30000)return warn('ตรวจขนาดโต๊ะหรือมาตราส่วนก่อนจัด')
  let best=[],rowWidth=0,missing=Infinity
  const base=geom({...v,x:0,y:0,r:angle*180/Math.PI},k)
- const group=Date.now()
  for(const stagger of (v.c&&kind!=='B'?[true,false]:[false])){
   const step=dy*(stagger?Math.sqrt(.75):1)
   for(const off of [0,.25,.5,.75])for(const shift of [0,.5]){
@@ -283,7 +290,13 @@ function autoPlace(){
      const x=a*cos-b*sin,y=a*sin+b*cos
      if(!inside(x,y,poly,rad))continue
      const g={...base,x:x/k,y:y/k}
-     if(fixed.some(o=>o.kind==='stage'?!stageOK(g,o,$('strictStage').checked):distance(g,o)<(o.kind?v.gap/2:Math.max(o.gap,v.gap))-1e-7))continue
+     let reason=''
+     for(const o of fixed){
+      if(o.kind==='stage')reason=stageBlock(g,o,strict)
+      else if(distance(g,o)<(o.kind?v.gap/2:Math.max(o.gap,v.gap))-1e-7)reason=o.kind?'object':'table'
+      if(reason)break
+     }
+     if(reason){rejected[reason]++;continue}
      const item={...v,x,y,r:angle*180/Math.PI,group,zone:kind}
      items.push(item)
      rows[row].set(Math.round((a-start)/dx),item)
@@ -297,18 +310,54 @@ function autoPlace(){
    }else if(items.length>best.length)best=items
   }
  }
- const used=new Set(s.t.map(t=>t.n))
- let n=v.n
- // Prefer a compact block near the middle when fewer tables are requested.
  const centerX=(l+right)/2,centerY=(top+bottom)/2
  const score=t=>Math.hypot(t.x*cos+t.y*sin-centerX,t.y*cos-t.x*sin-centerY)
  const chosen=new Set([...best].sort((a,b)=>score(a)-score(b)).slice(0,count))
- const items=best.filter(t=>chosen.has(t))
+ return {items:best.filter(t=>chosen.has(t)),rowWidth,missing,rejected,objects}
+ }
+ let result=solve(s.t)
+ if(!result)return
+ // Try the dominant edge for long, oblique hand-drawn footprints.
+ if(kind==='draw'&&result.items.length<count){
+  let longest=0,angle=0
+  poly.forEach(([x,y],i)=>{
+   const [u,w]=poly[(i+1)%poly.length],len=Math.hypot(u-x,w-y)
+   if(len>longest){longest=len;angle=Math.atan2(w-y,u-x)*180/Math.PI}
+  })
+  for(const offset of [angle,angle+90]){
+   const trial=solve(s.t,offset-(stages[0]?.r||0))
+   if(trial&&trial.items.length>result.items.length)result=trial
+  }
+ }
+ const reasons={back:'ตำแหน่งอยู่ด้านข้างหรือหลังแนวหน้าเวที',width:'เปิดจำกัดความกว้างหน้าเวทีไว้',buffer:'ติดเขตเว้นรอบเวที 10 ม. รวมระยะเผื่อ',object:'ติดวัตถุที่วางไว้',table:'ติดระยะห่างจากโต๊ะเดิม'}
+ const keys=Object.keys(reasons).filter(key=>result.rejected[key]).sort((a,b)=>result.rejected[b]-result.rejected[a])
+ const diagnosis=keys.length?keys.map(key=>reasons[key]).join(' • '):'ไม่พบจุดที่วางได้เต็มโต๊ะพร้อมระยะเผื่อภายในขอบเขต'
+ let proposal=''
+ if(!result.items.length&&stages.length===1&&keys.some(key=>['back','width','buffer'].includes(key))){
+  const stage=stages[0]
+  for(const turn of [180,90,-90]){
+   const rotated={...stage,r:(stage.r+turn+360)%360}
+   const g=geom(rotated,k)
+   if(s.t.some(t=>!t.kind&&!stageOK(geom(t,k),g,false)))continue
+   const trial=solve(s.t.map(t=>t===stage?rotated:t))
+   if(trial&&trial.items.length>result.items.length){
+    result=trial
+    proposal='ผังปัจจุบันจัดได้ 0 โต๊ะ\n'+diagnosis+'\n\nถ้าหมุนเวที '+(turn===180?'กลับด้าน 180°':turn>0?'ตามเข็ม 90°':'ทวนเข็ม 90°')+' ที่จุดเดิม และยังเว้น 10 ม.\n'
+   }
+   if(result.items.length===count)break
+  }
+ }
+ const {items,rowWidth,missing,objects}=result
+ const used=new Set(s.t.map(t=>t.n))
+ let n=v.n
  for(const t of items){while(used.has(n))n++;t.n=n++}
  const message='ขอ '+count+' โต๊ะ • จัดได้ '+items.length+' โต๊ะ ('+items.length*v.seats+' ที่นั่ง)'+(count>items.length?' • ขาด '+(count-items.length)+' โต๊ะ':' • ครบตามจำนวน')
- if(!items.length)return alert(message+' ตรวจพื้นที่ว่าง ทิศเวที หรือขยายขอบเขต')
- if(!confirm(message+(rowWidth?' • แถวละ '+rowWidth+' โต๊ะ'+(missing?' แถวสุดท้าย '+(rowWidth-missing)+' โต๊ะ':''):'')+'\nเพิ่มตามจำนวนนี้หรือไม่? ตรวจทางเดินและขอบเขตจริงก่อนใช้งาน'))return
- commit({...s,t:s.t.concat(items),last:group})
+ if(!items.length){
+  const advice=keys.includes('width')?'ลองปิด “จำกัดแถวให้อยู่ในความกว้างหน้าเวที” แล้วจัดใหม่':keys.includes('back')||keys.includes('buffer')?'แตะเวทีแล้วลาก ↻ ให้ลูกศรสีส้มชี้เข้าพื้นที่ หรือลองย้ายเวทีให้ห่างออกไป':keys.includes('object')||keys.includes('table')?'ลองย้ายรายการที่ขวาง หรือขยายพื้นที่วาด':'ลองวาดพื้นที่กว้างขึ้น หรือตรวจขนาดและมาตราส่วน'
+  return alert(message+'\n'+diagnosis+'\n'+advice)
+ }
+ if(!confirm(proposal+message+(rowWidth?' • แถวละ '+rowWidth+' โต๊ะ'+(missing?' แถวสุดท้าย '+(rowWidth-missing)+' โต๊ะ':''):'')+(proposal?'\nยืนยันหมุนเวทีและวางโต๊ะหรือไม่? ยกเลิกเพื่อคงผังเดิม':'\nเพิ่มตามจำนวนนี้หรือไม่? ตรวจทางเดินและขอบเขตจริงก่อนใช้งาน')))return
+ commit({...s,t:objects.concat(items),last:group})
  modeSet('multi');pickAll(true)
  const X=poly.map(p=>p[0]),Y=poly.map(p=>p[1])
  box=[Math.min(...X)-25,Math.min(...Y)-25,Math.max(...X)-Math.min(...X)+50,Math.max(...Y)-Math.min(...Y)+50];view();window.scrollTo(0,0)
