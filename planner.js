@@ -84,7 +84,7 @@ function begin(k,index=-1){
  const t=s.t[index],dims={stage:[8,4],tent:[3,3],booth:[3,3],round:[1.5,1.5],rect:[1.8,.8],led:[6,.4],speaker:[.8,.7],audio:[2,1],text:[5,1],lamp:[.5,.5],socket:[.5,.5],mainbox:[1,.6],subbox:[.6,.5],gen:[3,1.5]}[k]||[4,2]
  $('shape').value=k==='rect'?'rect':'round'
  $('w').value=t?.w??dims[0];$('h').value=t?.h??dims[1];$('color').value=t?.color||defaultColor(k)
- $('label').value=t?.label??names[k]??'';$('num').value=t?.n||nextNum()
+ $('label').value=t?.label??names[k]??'';$('num').value=t?.n||nextNum();$('createTicketType').value=t?.ticketType||'';if(t?.ticketType)$('num').value=t.ticketNum
  if(t&&!fixture()){$('chairs').checked=!!t.seats;$('seats').value=t.seats||10;$('gap').value=t.gap??2}
  sideFields(t?.sides);deviceInputs(t||{});draw()
 }
@@ -173,7 +173,7 @@ function menu(){
  $('formTitle').textContent=(edit?'แก้ไข':'สร้าง')+(names[kind]||'โต๊ะ')
  $('step').textContent=obj||edit?'':(spec?'1 รายละเอียด':step==='choose'?'2 วิธีวาง':'3 จัดวาง')+' / 3'
  $('tableKind').hidden=obj||edit;$('labelBox').hidden=$('paint').hidden=!obj
- $('numberBox').hidden=$('seatPanel').hidden=obj;$('qtyBox').hidden=obj||edit
+ $('numberBox').hidden=$('seatPanel').hidden=obj;$('createTicketBox').hidden=obj||edit;$('qtyBox').hidden=obj||edit
  $('numTitle').textContent=edit?'เลขโต๊ะ':'เลขเริ่ม'
  $('wideBox').hidden=poly;$('deep').hidden=poly||kind==='round'
  $('wide').textContent=kind==='round'?'เส้นผ่านศูนย์กลาง (ม.)':'กว้าง (ม.)'
@@ -427,7 +427,8 @@ function autoPlace(){
  const {items,rowWidth,missing,objects}=result
  const used=new Set(s.t.map(t=>t.n))
  let n=v.n
- for(const t of items){while(used.has(n))n++;t.n=n++}
+ for(const [j,t] of items.entries()){while(used.has(n))n++;t.n=n++;if(v.ticketType)t.ticketNum=v.ticketNum+j}
+ if(v.ticketType&&!ticketRangeOK(v.ticketType,v.ticketNum,items.length,s.t))return
  const message='ขอ '+count+' โต๊ะ • จัดได้ '+items.length+' โต๊ะ ('+items.length*v.seats+' ที่นั่ง)'+(count>items.length?' • ขาด '+(count-items.length)+' โต๊ะ':' • ครบตามจำนวน')
 
  if(!items.length)return alert(message+' ตรวจขนาดพื้นที่ ระยะเว้นรอบวัตถุ และรายการที่วางไว้')
@@ -502,7 +503,7 @@ function place(replace=false){
  if(!Number.isInteger(count)||count<1||count>2000||!Number.isInteger(+$('cols').value)||!Number.isInteger(cols)||cols<1||gap<0||!$('gap').value)return alert('กรอกจำนวน 1–2000 และจำนวนต่อแถวเป็นจำนวนเต็ม ระยะเว้นต้องไม่ติดลบ')
  const first=old.length?old[0].n:+$('num').value
  const v=values(-1,first,rest);if(!v)return
- if(rest.some(t=>!t.kind&&t.n>=first&&t.n<first+count))return alert('ช่วงเลขซ้ำกับโต๊ะที่มีอยู่')
+ if(!v.ticketType&&rest.some(t=>!t.kind&&t.n>=first&&t.n<first+count))return alert('ช่วงเลขซ้ำกับโต๊ะที่มีอยู่')
  const dx=(v.w+gap)*s.k,dy=((v.c?v.w:v.h)+gap)*s.k,rows=Math.ceil(count/cols)
  const width=cols*dx,height=rows*dy
  let x=old.length?old[0].x:box[0]+box[2]/2-(cols-1)*dx/2
@@ -511,7 +512,8 @@ function place(replace=false){
  if(old.some(t=>t.ticketType))return warn('ชุดนี้มีเลขบัตรแล้ว ไม่สามารถจัดชุดใหม่ได้');
  if(old.length&&!confirm('จัดชุดล่าสุดใหม่ '+count+' โต๊ะ ตำแหน่งและขนาดที่แก้แยกไว้ในชุดนี้จะถูกจัดใหม่'))return
  const group=Date.now()
- const items=Array.from({length:count},(_,i)=>({...v,n:first+i,x:x+i%cols*dx,y:y+Math.floor(i/cols)*dy,r:0,group}))
+ if(v.ticketType&&!ticketRangeOK(v.ticketType,v.ticketNum,count,rest))return
+ const items=Array.from({length:count},(_,i)=>({...v,n:(v.ticketType?v.n:first)+i,...(v.ticketType?{ticketNum:v.ticketNum+i}:{}),x:x+i%cols*dx,y:y+Math.floor(i/cols)*dy,r:0,group}))
  if(!allowed(items,rest))return
  reveal('tables')
  commit({...s,t:rest.concat(items),last:group})
@@ -565,11 +567,15 @@ if(fixture()){
  if(w<=0||h<=0)return alert('กรอกขนาดเป็นเมตรมากกว่า 0')
  return {...opts,kind,label:$('label').value.trim()||names[kind],w,h,c:false,n:0,group:null}
 }
-if(!Number.isSafeInteger(n)||n<1||list.some((a,j)=>i!=j&&a.n==n)||w<=0||(!c&&h<=0)){alert('ตรวจเลขโต๊ะซ้ำและขนาด ต้องเป็นค่าบวก');return}
+const ticketType=i>=0?s.t[i]?.ticketType:$('createTicketType').value
+ const ticketNum=n
+ if(ticketType&&i>=0){if(s.t[i].ticketLocked&&ticketNum!==s.t[i].ticketNum)return warn('เลขบัตรถูกล็อก');if(!ticketRangeOK(ticketType,ticketNum,1,list.filter((_,j)=>j!==i)))return;n=s.t[i].n}
+ else if(ticketType){if(!ticketRangeOK(ticketType,ticketNum,1,list))return;n=Math.max(0,...list.filter(t=>!t.kind).map(t=>t.n))+1}
+ if(!Number.isSafeInteger(n)||n<1||list.some((a,j)=>i!=j&&a.n==n)||w<=0||(!c&&h<=0)){alert('ตรวจเลขโต๊ะซ้ำและขนาด ต้องเป็นค่าบวก');return}
 const seats=$('chairs').checked?+$('seats').value:0,gap=+$('gap').value
 if($('chairs').checked&&(!Number.isInteger(seats)||seats<1||seats>100))return warn('ระบุเก้าอี้ 1–100 ตัวต่อโต๊ะ')
 if(!$('gap').value||gap<0)return warn('กรอกระยะขั้นต่ำเป็นเมตร')
-return {n,w,h:c?w:h,c,seats,gap,kind:null,label:''}}
+return {n,w,h:c?w:h,c,seats,gap,kind:null,label:'',...(ticketType?{ticketType,ticketNum}:{})}}
 function update(i,v){
  const old=s.t[i],item={...old,...v}
  const changed=['x','y','w','h','r','c','kind','buffer'].some(key=>old[key]!=item[key])||(old.gap??2)!==(item.gap??2)
@@ -671,8 +677,8 @@ if(mode==='add'){
  if(v.kind){begin(v.kind,s.t.length-1);return}
  remaining--
  if(!remaining)return go('home')
- $('num').value=v.n+1
- while(s.t.some(t=>t.n===+$('num').value))$('num').stepUp()
+ $('num').value=(v.ticketType?v.ticketNum:v.n)+1
+ while(s.t.some(t=>v.ticketType?t.ticketType===v.ticketType&&t.ticketNum===+$('num').value:t.n===+$('num').value))$('num').stepUp()
 }
 else if(mode==='wire')pts.push([x,y])
 else if(mode=='measure'){if(pts.length===2)pts=[];pts.push([x,y])}
@@ -790,6 +796,8 @@ $('file').onchange=async e=>{
 }
 
 $('target').onchange=draw
+function ticketRangeOK(type,start,count,list){if(!Number.isSafeInteger(start)||start<1||!Number.isSafeInteger(start+count-1)||list.some(t=>t.ticketType===type&&t.ticketNum>=start&&t.ticketNum<start+count)){warn('ตรวจช่วงเลขบัตร: ต้องเป็นเลขบวกและไม่ซ้ำในประเภทเดียวกัน');return false}return true}
+const createTicketBox=document.createElement('label');createTicketBox.id='createTicketBox';createTicketBox.innerHTML='ประเภทโต๊ะ<select id="createTicketType"><option value="">ทั่วไป</option><option>VVIP</option><option>VIP</option><option>K</option></select>';$('numberBox').before(createTicketBox);$('createTicketType').onchange=()=>{const z=$('createTicketType').value;$('num').value=z?Math.max(0,...s.t.filter(t=>t.ticketType===z).map(t=>t.ticketNum))+1:nextNum();draw()}
 const ticketColors={VVIP:'#a77923',VIP:'#2867a5',K:'#36845d'}
 const ticketPanel=document.createElement('div')
 ticketPanel.id='ticketPanel';ticketPanel.hidden=true
