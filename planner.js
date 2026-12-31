@@ -732,7 +732,7 @@ function renderItem(t,i,k){
  const f=t.spread?Math.max(3.5,Math.min(7,a)):Math.min(b*1.2,a*2/(String(text).length*.7||1))
  const arrow=t.spread?'<path d="M-2 '+(b+1)+'h4l-2 4Z" fill="'+color+'"/>':''
  const hit=t.kind?'<circle r="'+Math.min(12/svg.getScreenCTM().a,Math.max(a,b)+6/svg.getScreenCTM().a)+'" fill="transparent"/>':''
- return '<g data-i="'+i+'" transform="translate('+t.x+' '+t.y+') rotate('+t.r+')">'+hit+seating(t,k)+shape+arrow+'<text text-anchor="middle" dominant-baseline="central" fill="'+(t.spread||t.kind==='text'?color:'white')+'" font-size="'+f+'" transform="'+(t.spread?'translate(0 '+(-b-f)+') ':'')+'rotate('+(t.kind==='text'?0:-t.r)+')">'+label+'</text></g>'
+ return '<g data-i="'+i+'" transform="translate('+t.x+' '+t.y+') rotate('+t.r+')">'+hit+seating(t,k)+shape+arrow+'<text text-anchor="middle" dominant-baseline="central" fill="'+(t.spread||t.kind==='text'?color:color===ticketColors.VIP?'#292929':'white')+'" font-size="'+f+'" transform="'+(t.spread?'translate(0 '+(-b-f)+') ':'')+'rotate('+(t.kind==='text'?0:-t.r)+')">'+label+'</text></g>'
 }
 function draw(){
  menu();ruler()
@@ -798,7 +798,7 @@ $('file').onchange=async e=>{
 $('target').onchange=draw
 function ticketRangeOK(type,start,count,list){if(!Number.isSafeInteger(start)||start<1||!Number.isSafeInteger(start+count-1)||list.some(t=>t.ticketType===type&&t.ticketNum>=start&&t.ticketNum<start+count)){warn('ตรวจช่วงเลขบัตร: ต้องเป็นเลขบวกและไม่ซ้ำในประเภทเดียวกัน');return false}return true}
 const createTicketBox=document.createElement('label');createTicketBox.id='createTicketBox';createTicketBox.innerHTML='ประเภทโต๊ะ<select id="createTicketType"><option value="">ทั่วไป</option><option>VVIP</option><option>VIP</option><option>K</option></select>';$('numberBox').before(createTicketBox);$('createTicketType').onchange=()=>{const z=$('createTicketType').value;$('num').value=z?Math.max(0,...s.t.filter(t=>t.ticketType===z).map(t=>t.ticketNum))+1:nextNum();draw()}
-const ticketColors={VVIP:'#a77923',VIP:'#2867a5',K:'#36845d'}
+const ticketColors={VVIP:'#c62828',VIP:'#f4cf35',K:'#164b85'}
 const ticketPanel=document.createElement('div')
 ticketPanel.id='ticketPanel';ticketPanel.hidden=true
 ticketPanel.innerHTML='<h2>โหมดเปลี่ยนประเภทโต๊ะ</h2><p id="ticketSummary"></p><p id="ticketCount"></p><small>แตะเลือกโต๊ะบนผังโดยตรง ลากเพื่อเลื่อนผัง เลขบัตรแยกจากเลขโต๊ะเดิม</small><div class="line"><label>ประเภท<select id="ticketType"><option>VVIP</option><option>VIP</option><option>K</option></select></label><label>เลขเริ่ม (เว้นว่าง = ต่อท้าย)<input id="ticketStart" type="number" min="1" placeholder="อัตโนมัติ"></label></div><div class="line"><button class="primary" id="ticketApply">เปลี่ยนประเภท / เลขบัตร</button><button id="ticketLock">ล็อกเลขบัตร</button><button id="ticketUnlock">ปลดล็อก</button><button onclick="picked.clear();draw()">ล้างที่เลือก</button><button onclick="go(\'home\')">ออกจากโหมด</button></div>'
