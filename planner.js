@@ -150,11 +150,12 @@ function advance(){
  page='placing';mode='add';draw();window.scrollTo(0,0)
 }
 function menu(){
- const active=mode==='multi'?'bulk':mode==='wire'||mode==='area'?'trace':page
- for(const id of ['home','form','settings','equipment','review','bulk','trace','placing'])$(id).hidden=id!==active
+ const active=mode==='ticket'?'ticketPanel':mode==='multi'?'bulk':mode==='wire'||mode==='area'?'trace':page
+ for(const id of ['home','form','settings','equipment','review','bulk','trace','placing','ticketPanel'])$(id).hidden=id!==active
  $('create').classList.toggle('active',!['bulk','settings'].includes(active))
  $('tools').classList.toggle('active',active==='settings')
  $('multi').classList.toggle('active',active==='bulk')
+ $('ticketCount').textContent='เลือก '+picked.size+' โต๊ะ'; $('ticketSummary').textContent=['VVIP','VIP','K'].map(z=>z+' '+s.t.filter(t=>!t.kind&&t.ticketType===z).length).join(' · '); $('ticketApply').disabled=!picked.size; $('ticketLock').disabled=!picked.size; $('ticketUnlock').disabled=!picked.size;
  $('selected').textContent='เลือกแล้ว '+picked.size+' รายการ'
  $('removeMany').disabled=$('moveMany').disabled=!picked.size
  $('removeMany').textContent='ลบที่เลือก ('+picked.size+')'
@@ -260,6 +261,7 @@ function pickAll(last=false){relocate=false;
  draw()
 }
 function deletePicked(){
+ if([...picked].some(i=>s.t[i].ticketLocked))return warn('มีโต๊ะที่ล็อกเลขบัตรอยู่');
  if(picked.size&&confirm('ลบ '+picked.size+' รายการที่เลือกหรือไม่?')){
   const t=s.t.filter((_,i)=>!picked.has(i))
   picked.clear();commit({...s,t});modeSet('move')
@@ -506,6 +508,7 @@ function place(replace=false){
  let x=old.length?old[0].x:box[0]+box[2]/2-(cols-1)*dx/2
  let y=old.length?old[0].y:box[1]+box[3]/2-(rows-1)*dy/2
  if(!indoor&&!old.length&&!rest.length&&box[2]===659){x=215-(cols-1)*dx/2;y=538-(rows-1)*dy/2}
+ if(old.some(t=>t.ticketType))return warn('ชุดนี้มีเลขบัตรแล้ว ไม่สามารถจัดชุดใหม่ได้');
  if(old.length&&!confirm('จัดชุดล่าสุดใหม่ '+count+' โต๊ะ ตำแหน่งและขนาดที่แก้แยกไว้ในชุดนี้จะถูกจัดใหม่'))return
  const group=Date.now()
  const items=Array.from({length:count},(_,i)=>({...v,n:first+i,x:x+i%cols*dx,y:y+Math.floor(i/cols)*dy,r:0,group}))
@@ -571,7 +574,7 @@ function update(i,v){
  const old=s.t[i],item={...old,...v}
  const changed=['x','y','w','h','r','c','kind','buffer'].some(key=>old[key]!=item[key])||(old.gap??2)!==(item.gap??2)
  if(changed&&!allowed([item],s.t.filter((_,j)=>i!==j))){draw();return}commit({...s,t:s.t.map((a,j)=>i==j?{...a,...v}:a)});return true}
-function removeTable(){if(!confirm('ลบรายการนี้หรือไม่?'))return;commit({...s,t:s.t.filter((a,i)=>i!=sel)});modeSet('move')}
+function removeTable(){if(s.t[sel]?.ticketLocked)return warn('โต๊ะนี้ล็อกเลขบัตรอยู่');if(!confirm('ลบรายการนี้หรือไม่?'))return;commit({...s,t:s.t.filter((a,i)=>i!=sel)});modeSet('move')}
 function validOutline(p){
  const cross=([x,y],[a,b],[c,d])=>(a-x)*(d-y)-(b-y)*(c-x)
  const hit=(a,b,c,d)=>Math.max(a,b)>=Math.min(c,d)&&Math.max(c,d)>=Math.min(a,b)
@@ -620,7 +623,7 @@ function moveCenter(e){
 function point(e){let {x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [x,y]}
 svg.onpointerdown=e=>{
 if(drag)return
-let i=!pending&&(mode=='move'||mode=='multi')?Number(e.target.closest('[data-i]')?.dataset.i??-1):-1
+let i=!pending&&(mode=='move'||mode=='multi'||mode=='ticket')?Number(e.target.closest('[data-i]')?.dataset.i??-1):-1
 if(e.target.closest('#turn')){
  svg.setPointerCapture(e.pointerId);drag={id:e.pointerId,i:sel,turn:true};return
 }
@@ -632,6 +635,7 @@ if(d.turn)return turnDrag(d,e)
 let dx=e.clientX-d.x,dy=e.clientY-d.y
 if(!d.moved&&Math.hypot(dx,dy)<4)return
 d.moved=true
+if(mode==="ticket"){box[0]=d.b[0]-dx/d.a;box[1]=d.b[1]-dy/d.a;view();return}
 if(mode==="multi"&&relocate)return
 if(mode==="multi")return dragMany(d,dx,dy)
 if(d.i>=0){
@@ -647,6 +651,7 @@ svg.onpointercancel=()=>{drag=null;draw()}
 svg.onpointerup=e=>{
 if(!drag||drag.id!=e.pointerId)return
 if(drag.turn){const d=drag;drag=null;if(d.angle!=null)update(d.i,{r:d.angle});else draw();return}
+if(mode==="ticket"){const d=drag;drag=null;if(!d.moved&&d.i>=0&&!s.t[d.i].kind){if(picked.has(d.i))picked.delete(d.i);else picked.add(d.i)}draw();return}
 if(mode==="multi"&&relocate){drag=null;return moveCenter(e)}
 if(mode==="multi"){let d=drag;drag=null;return endMany(d)}
 let {i,pos,moved}=drag;drag=null
@@ -714,9 +719,9 @@ function decor(t,i){
 function renderItem(t,i,k){
  if(!visible[layerKey(t)])return ''
  const a=t.w*k/2,b=t.c?a:t.h*k/2
- const text=t.kind?t.label||names[t.kind]:visible.numbers?t.n:''
+ const text=t.kind?t.label||names[t.kind]:visible.numbers?(t.ticketType?t.ticketType+t.ticketNum:t.n):''
  const label=String(text).replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))
- const color=picked.has(i)||sel===i?'#cb5423':i>=s.t.length?'#176bca':t.kind?t.color||defaultColor(t.kind):'#13685f'
+ const color=picked.has(i)||sel===i?'#cb5423':i>=s.t.length?'#176bca':t.kind?t.color||defaultColor(t.kind):(ticketColors[t.ticketType]||'#13685f')
  const shape=t.vertices?'<polygon points="'+t.vertices.map(([x,y])=>[x*k,y*k]).join(' ')+'" fill="'+color+'"/>':'<rect x="'+(-a)+'" y="'+(-b)+'" width="'+2*a+'" height="'+2*b+'" rx="'+(t.c?a:.25)+'" fill="'+(t.kind==='text'?'transparent':color)+'"/>'
  const f=t.spread?Math.max(3.5,Math.min(7,a)):Math.min(b*1.2,a*2/(String(text).length*.7||1))
  const arrow=t.spread?'<path d="M-2 '+(b+1)+'h4l-2 4Z" fill="'+color+'"/>':''
@@ -746,7 +751,7 @@ function draw(){
  const length=s.wires.reduce((a,w)=>a+lengthM(w),0)
  $('avStats').textContent='กำลังไฟที่ระบุ '+s.t.reduce((a,t)=>a+(t.watts||0),0).toLocaleString('th-TH')+' วัตต์ · สายไฟ '+length.toFixed(1)+' ม.\n'+s.t.filter(t=>t.spread).map(t=>t.label+' · '+tables.filter(p=>covers(t,p)).length+' โต๊ะในมุมโดยประมาณ').join('\n')
  $('wires').innerHTML=s.wires.map((w,i)=>'<p>สาย '+(i+1)+' · '+lengthM(w).toFixed(1)+' ม. <button onclick="deleteWire('+i+')">ลบ</button></p>').join('')
- $('tip').textContent={multi:relocate?'แตะตำแหน่งกลางกลุ่มใหม่':'เลือก '+picked.size+' ชิ้น · ลากเพื่อย้าย',move:pending?'ตัวอย่างสีฟ้า · ยังไม่บันทึก':sel>=0?'ลากเพื่อย้าย · ลาก ↻ เพื่อหมุน':'แตะเพื่อแก้ไข · ลากเพื่อย้าย',measure:pts.length===2?'ระยะ '+lengthM(pts).toFixed(2)+' ม.':'แตะสองจุดเพื่อวัดระยะ',area:'แตะเพิ่มจุด · แตะจุดแรกเพื่อปิดรูป',wire:'แตะแนวสายไฟทีละจุด',add:'แตะเพื่อวาง'+(names[kind]||'โต๊ะ '+$('num').value),scale:'แตะจุดต้นและปลายของระยะที่ทราบ'}[mode]
+ $('tip').textContent={multi:relocate?'แตะตำแหน่งกลางกลุ่มใหม่':'เลือก '+picked.size+' ชิ้น · ลากเพื่อย้าย',move:pending?'ตัวอย่างสีฟ้า · ยังไม่บันทึก':sel>=0?'ลากเพื่อย้าย · ลาก ↻ เพื่อหมุน':'แตะเพื่อแก้ไข · ลากเพื่อย้าย',measure:pts.length===2?'ระยะ '+lengthM(pts).toFixed(2)+' ม.':'แตะสองจุดเพื่อวัดระยะ',area:'แตะเพิ่มจุด · แตะจุดแรกเพื่อปิดรูป',wire:'แตะแนวสายไฟทีละจุด',add:'แตะเพื่อวาง'+(names[kind]||'โต๊ะ '+$('num').value),scale:'แตะจุดต้นและปลายของระยะที่ทราบ' ,ticket:'แตะเลือกโต๊ะ · ลากเพื่อเลื่อนผัง'}[mode]
  $('scaleInfo').textContent=(k===referenceScale?indoor?'ใช้สเกลจากเว็บผังเดิม 9 หน่วยต่อเมตร':'อิงลายวงกลม 72 ฟุต':'ตั้งระยะเอง')+' · ควรวัดจริงก่อนใช้งาน'
 }
 function deleteWire(i){if(confirm('ลบสายนี้หรือไม่?'))commit({...s,wires:s.wires.filter((_,j)=>j!==i)})}
@@ -760,6 +765,8 @@ function validate(v){
   for(const f of ['buffer','reach','near','spread','watts','gap','mount','height','pitch'])if(t[f]!=null&&(!Number.isFinite(t[f])||t[f]<0))throw Error()
   if(t.seats!=null&&(!Number.isInteger(t.seats)||t.seats<0||t.seats>100))throw Error()
   if(t.color&&(typeof t.color!=='string'||!/^#[0-9a-f]{6}$/i.test(t.color)))throw Error()
+  if(t.ticketType!=null&&(!Object.hasOwn(ticketColors,t.ticketType)||!Number.isSafeInteger(t.ticketNum)||t.ticketNum<1||t.kind))throw Error();
+  if(t.ticketLocked!=null&&typeof t.ticketLocked!=='boolean')throw Error();
   delete t.vertices
   if(t.kind?.startsWith('poly')){
    if(!Array.isArray(t.sides)||t.sides.length!==+t.kind.slice(4)||!polygon(t.sides))throw Error()
@@ -783,4 +790,31 @@ $('file').onchange=async e=>{
 }
 
 $('target').onchange=draw
+const ticketColors={VVIP:'#a77923',VIP:'#2867a5',K:'#36845d'}
+const ticketPanel=document.createElement('div')
+ticketPanel.id='ticketPanel';ticketPanel.hidden=true
+ticketPanel.innerHTML='<h2>โหมดเปลี่ยนประเภทโต๊ะ</h2><p id="ticketSummary"></p><p id="ticketCount"></p><small>แตะเลือกโต๊ะบนผังโดยตรง ลากเพื่อเลื่อนผัง เลขบัตรแยกจากเลขโต๊ะเดิม</small><div class="line"><label>ประเภท<select id="ticketType"><option>VVIP</option><option>VIP</option><option>K</option></select></label><label>เลขเริ่ม (เว้นว่าง = ต่อท้าย)<input id="ticketStart" type="number" min="1" placeholder="อัตโนมัติ"></label></div><div class="line"><button class="primary" id="ticketApply">เปลี่ยนประเภท / เลขบัตร</button><button id="ticketLock">ล็อกเลขบัตร</button><button id="ticketUnlock">ปลดล็อก</button><button onclick="picked.clear();draw()">ล้างที่เลือก</button><button onclick="go(\'home\')">ออกจากโหมด</button></div>'
+$('desk').append(ticketPanel)
+const ticketButton=document.createElement('button');ticketButton.textContent='ประเภท / เลขบัตรโต๊ะ';ticketButton.onclick=()=>{go('home');mode='ticket';reveal('tables');reveal('numbers');draw()}
+document.querySelector('nav').append(ticketButton)
+$('ticketApply').onclick=()=>{
+ const ids=[...picked];if(!ids.length)return
+ if(ids.some(i=>s.t[i].ticketLocked))return warn('มีโต๊ะที่ล็อกเลขบัตรอยู่ กรุณายกเลิกการเลือก')
+ const type=$('ticketType').value,raw=$('ticketStart').value
+ const used=new Set(s.t.filter((t,i)=>!ids.includes(i)&&t.ticketType===type).map(t=>t.ticketNum))
+ let n=raw===''?Math.max(0,...used)+1:Number(raw)
+ if(!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(n+ids.length))return warn('ตรวจเลขเริ่ม')
+ if(ids.some((_,j)=>used.has(n+j)))return warn('ช่วงเลขบัตรซ้ำ กรุณาเปลี่ยนเลขเริ่ม')
+ if(!confirm('กำหนด '+type+n+' ถึง '+type+(n+ids.length-1)+' จำนวน '+ids.length+' โต๊ะ ตามลำดับที่เลือก?'))return
+ const nums=new Map(ids.map((i,j)=>[i,n+j]))
+ picked.clear();commit({...s,t:s.t.map((t,i)=>nums.has(i)?{...t,ticketType:type,ticketNum:nums.get(i)}:t)})
+}
+function ticketLock(value){
+ if(!picked.size)return
+ if(value&&[...picked].some(i=>!s.t[i].ticketType))return warn('กำหนดเลขบัตรก่อนล็อก')
+ if(!confirm(value?'ล็อกเลขบัตรที่เลือก?':'ปลดล็อกเลขบัตรที่เลือก?'))return
+ const t=s.t.map((t,i)=>picked.has(i)?{...t,ticketLocked:value}:t);picked.clear();commit({...s,t})
+}
+$('ticketLock').onclick=()=>ticketLock(true)
+$('ticketUnlock').onclick=()=>ticketLock(false)
 changeSite(false)
